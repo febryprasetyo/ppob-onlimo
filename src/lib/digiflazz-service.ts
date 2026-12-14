@@ -1,6 +1,7 @@
 import { DIGIFLAZZ_CONFIG } from "./digiflazz-config";
 import { getDigiflazzSign } from "./digiflazz-signer";
 import db from "./db";
+import { syncDigiflazzToTopupCatalog, DigiflazzSyncResult } from "./topup/catalog-importer";
 
 const DF_USER = DIGIFLAZZ_CONFIG.username;
 const DF_KEY = DIGIFLAZZ_CONFIG.apiKey;
@@ -57,7 +58,14 @@ export const inquiryPln = async (customerNo: string) => {
 /**
  * Sync Price List from Digiflazz API to Database
  */
-export const syncPriceListToDb = async () => {
+export const syncPriceListToDb = async (
+  syncedBy: string = "digiflazz_sync"
+): Promise<{
+  success: boolean;
+  count?: number;
+  topupSync?: DigiflazzSyncResult;
+  message?: string;
+}> => {
   const sign = getDigiflazzSign("pricelist");
 
   try {
@@ -107,8 +115,12 @@ export const syncPriceListToDb = async () => {
             .merge();
         }
       });
-      
-      return { success: true, count: products.length };
+
+      const topupSync = products.length > 0
+        ? await syncDigiflazzToTopupCatalog(syncedBy)
+        : undefined;
+
+      return { success: true, count: products.length, topupSync };
     } else {
       return { 
         success: false, 

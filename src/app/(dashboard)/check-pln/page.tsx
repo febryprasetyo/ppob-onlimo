@@ -1,22 +1,38 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search, Zap, Save, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { PageHeader } from "@/components/layout/page-header";
+import { useToast } from "@/components/ui/toast";
+import {
+  Search,
+  Zap,
+  Save,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
 } from "@/components/ui/dialog";
 
 export default function CheckPlnPage() {
+  const { toast } = useToast();
   const [customerNo, setCustomerNo] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -30,7 +46,7 @@ export default function CheckPlnPage() {
 
   const handleCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerNo) return;
+    if (!customerNo.trim()) return;
 
     setLoading(true);
     setResult(null);
@@ -40,25 +56,30 @@ export default function CheckPlnPage() {
       const res = await fetch("/api/digiflazz/check-pln", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer_no: customerNo }),
+        body: JSON.stringify({ customer_no: customerNo.trim() }),
       });
 
       const data = await res.json();
       if (data.success) {
         setResult(data.data);
       } else {
-        setError(data.error || "Gagal memvalidasi ID PLN");
+        setError(data.error || "Gagal memvalidasi ID PLN.");
       }
-    } catch (err) {
-      setError("Terjadi kesalahan koneksi ke server");
+    } catch {
+      setError("Terjadi kesalahan koneksi ke server.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSaveAsset = async () => {
-    if (!namaLokasi || !waOperator) {
-      alert("Mohon lengkapi Nama Lokasi dan WA Operator");
+  const handleSaveAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!namaLokasi.trim() || !waOperator.trim()) {
+      toast({
+        title: "Data Belum Lengkap",
+        description: "Mohon lengkapi Nama Lokasi dan Nomor WA Operator.",
+        variant: "error",
+      });
       return;
     }
 
@@ -68,165 +89,212 @@ export default function CheckPlnPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nama_stasiun: namaLokasi,
+          nama_stasiun: namaLokasi.trim(),
           meter_number: result.customer_no,
-          operator_wa: waOperator,
+          operator_wa: waOperator.trim(),
+          customer_name: result.name || result.customer_name,
+          segment_power: result.segment_power,
         }),
       });
 
       const data = await res.json();
       if (data.success) {
-        alert("Aset berhasil disimpan!");
+        toast({
+          title: "Aset Disimpan",
+          description: `Stasiun ${namaLokasi.trim()} berhasil ditambahkan ke database.`,
+          variant: "success",
+        });
         setSaveDialogOpen(false);
         setCustomerNo("");
         setResult(null);
         setNamaLokasi("");
         setWaOperator("");
       } else {
-        alert(`Gagal: ${data.error}`);
+        toast({
+          title: "Gagal Menyimpan Aset",
+          description: data.error || "Terjadi kesalahan saat menyimpan aset.",
+          variant: "error",
+        });
       }
-    } catch (err) {
-      alert("Terjadi kesalahan saat menyimpan aset");
+    } catch {
+      toast({
+        title: "Kesalahan Koneksi",
+        description: "Terjadi kesalahan saat menghubungi server.",
+        variant: "error",
+      });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-8 animate-slide-in-bottom max-w-2xl mx-auto">
-      <div className="flex flex-col items-center text-center gap-4">
-        <div className="p-4 premium-gradient rounded-3xl shadow-2xl shadow-blue-500/20">
-          <Zap className="h-10 w-10 text-white" />
-        </div>
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Validasi Pelanggan PLN</h1>
-          <p className="text-slate-500 mt-2 font-bold text-sm uppercase tracking-widest">Realtime Inquiry • PLN Prabayar Unit</p>
-        </div>
-      </div>
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Validasi ID PLN"
+        description="Periksa data pelanggan dan segmen daya meteran listrik PLN Prabayar secara langsung."
+      />
 
-      <Card className="border-none shadow-2xl shadow-slate-200/60 overflow-hidden rounded-[2.5rem] bg-white group">
-        <div className="p-8 md:p-12 space-y-8">
-          <div className="space-y-4">
-            <Label htmlFor="customerNo" className="font-black text-[10px] uppercase tracking-[0.2em] text-slate-400 pl-1">Input ID Pelanggan / Nomor Meter</Label>
-            <form onSubmit={handleCheck} className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1 relative">
+      <div className="max-w-2xl space-y-6">
+        <Card>
+          <CardHeader className="border-b border-slate-100">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Zap className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              Cek ID Pelanggan / Nomor Meter
+            </CardTitle>
+            <CardDescription>
+              Masukkan 11 hingga 12 digit nomor meter PLN untuk verifikasi.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form
+              onSubmit={handleCheck}
+              className="flex flex-col sm:flex-row gap-3"
+            >
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="customerNo" className="sr-only">
+                  ID Pelanggan / Nomor Meter
+                </Label>
                 <Input
                   id="customerNo"
                   placeholder="Contoh: 14080123456"
                   value={customerNo}
                   onChange={(e) => setCustomerNo(e.target.value)}
-                  className="h-16 rounded-2xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-black tracking-[0.2em] text-center text-lg pl-12 pr-4 shadow-sm"
+                  className="font-mono"
                 />
-                <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300 pointer-events-none" />
               </div>
-              <Button type="submit" className="premium-gradient hover:opacity-95 text-white h-16 rounded-2xl px-10 font-black uppercase text-xs tracking-widest shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex gap-3 min-w-[160px]" disabled={loading}>
-                {loading ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
-                {loading ? "CHECKING..." : "Cek ID"}
+              <Button
+                type="submit"
+                disabled={loading || !customerNo.trim()}
+                className="shrink-0"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                )}
+                {loading ? "Memeriksa..." : "Cek ID"}
               </Button>
             </form>
-          </div>
 
-          {error && (
-            <div className="p-6 rounded-2xl bg-rose-50 text-rose-700 flex items-center gap-4 border border-rose-100 animate-in zoom-in-95 duration-300">
-              <div className="p-2 bg-white rounded-xl shadow-sm">
-                <AlertCircle className="h-6 w-6 text-rose-500" />
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
+              >
+                <AlertCircle
+                  className="h-4 w-4 mt-0.5 shrink-0 text-rose-600"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
               </div>
-              <p className="text-sm font-black uppercase tracking-tight">{error}</p>
-            </div>
-          )}
+            )}
+          </CardContent>
+        </Card>
 
-          {result && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
-              <div className="p-8 rounded-[2rem] bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden shadow-2xl">
-                <div className="absolute top-0 right-0 p-8 opacity-10">
-                  <Zap className="h-32 w-32 text-white" />
+        {result && (
+          <Card>
+            <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-base">
+                  Hasil Validasi Pelanggan
+                </CardTitle>
+                <CardDescription>
+                  Data ditemukan dari layanan inquiry PLN Prabayar.
+                </CardDescription>
+              </div>
+              <StatusBadge status="SUCCESS" label="Valid" />
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">
+                    Nama Pelanggan
+                  </p>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {result.name || result.customer_name || "-"}
+                  </p>
                 </div>
-                
-                <div className="relative z-10 space-y-8">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20">
-                      <CheckCircle2 className="h-4 w-4" /> Valid Data Found
-                    </div>
-                    <span className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.3em]">PLN Inquiry Service</span>
-                  </div>
-                  
-                  <div className="space-y-6">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-1">Nama Customer</span>
-                      <span className="text-2xl font-black tracking-tight uppercase truncate">{result.name || result.customer_name}</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4 border-t border-white/10">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-1">ID Pelanggan</span>
-                        <span className="text-lg font-black tracking-widest font-mono text-white/90">{result.customer_no}</span>
-                      </div>
-                      <div className="flex flex-col items-start sm:items-end">
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-1">Tarif / Daya</span>
-                        <span className="text-lg font-black text-emerald-400 uppercase">{result.segment_power}</span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">
+                    ID Pelanggan
+                  </p>
+                  <p className="font-mono text-sm font-semibold text-slate-900">
+                    {result.customer_no}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">
+                    Tarif / Daya
+                  </p>
+                  <p className="text-sm font-semibold text-emerald-700">
+                    {result.segment_power || "-"}
+                  </p>
                 </div>
               </div>
 
               <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="w-full h-18 rounded-[1.5rem] premium-gradient hover:opacity-95 text-white shadow-2xl shadow-blue-500/30 transition-all active:scale-95 flex items-center justify-center gap-4 font-black uppercase text-sm tracking-[0.2em]">
-                    <Save className="h-6 w-6" /> Simpan ke Database Aset
+                  <Button className="w-full">
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Simpan ke Database Aset
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[550px] rounded-[3rem] p-0 overflow-hidden border-none shadow-2xl">
-                  <div className="premium-gradient p-10 text-white">
-                    <DialogHeader>
-                      <DialogTitle className="text-3xl font-black tracking-tight">Daftarkan Aset</DialogTitle>
-                      <DialogDescription className="text-blue-100 font-bold text-sm mt-3 leading-relaxed">
-                        Anda akan mendaftarkan <strong className="text-white uppercase px-1.5 bg-white/10 rounded">{result.customer_name || result.name}</strong> ke dalam unit monitoring stasiun.
-                      </DialogDescription>
-                    </DialogHeader>
-                  </div>
-                  
-                  <div className="p-10 space-y-8 bg-white">
-                    <div className="space-y-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="lokasi" className="font-black text-[10px] uppercase tracking-[0.2em] text-slate-400 pl-1">Nama Lokasi / Identitas Stasiun</Label>
-                        <Input
-                          id="lokasi"
-                          placeholder="Contoh: Pos Pantau Banjir Gedebage"
-                          value={namaLokasi}
-                          onChange={(e) => setNamaLokasi(e.target.value)}
-                          className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-bold text-slate-700"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="wa" className="font-black text-[10px] uppercase tracking-[0.2em] text-slate-400 pl-1">WhatsApp Peranggung Jawab (PJ)</Label>
-                        <Input
-                          id="wa"
-                          placeholder="Nomor WA untuk notifikasi otomatis"
-                          value={waOperator}
-                          onChange={(e) => setWaOperator(e.target.value)}
-                          className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-bold text-slate-700"
-                        />
-                      </div>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Daftarkan Aset Baru</DialogTitle>
+                    <DialogDescription>
+                      Tambahkan meteran atas nama{" "}
+                      <strong className="text-slate-900">
+                        {result.customer_name || result.name}
+                      </strong>{" "}
+                      ke daftar stasiun monitoring.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <form onSubmit={handleSaveAsset} className="space-y-4 pt-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="lokasi">Nama Lokasi / Stasiun</Label>
+                      <Input
+                        id="lokasi"
+                        placeholder="Contoh: Pos Pantau Banjir Gedebage"
+                        value={namaLokasi}
+                        onChange={(e) => setNamaLokasi(e.target.value)}
+                        required
+                      />
                     </div>
-                    
-                    <div className="flex flex-col gap-3">
-                      <Button onClick={handleSaveAsset} disabled={saving} className="w-full h-16 rounded-2xl premium-gradient text-white font-black uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 active:scale-95 transition-all">
-                        {saving ? <RefreshCw className="h-5 w-5 animate-spin mr-3" /> : <CheckCircle2 className="h-5 w-5 mr-3" />}
-                        {saving ? "REGISTRATION..." : "Daftarkan Sekarang"}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="wa">WhatsApp Penanggung Jawab</Label>
+                      <Input
+                        id="wa"
+                        placeholder="Contoh: 0812XXXXXXXX"
+                        value={waOperator}
+                        onChange={(e) => setWaOperator(e.target.value)}
+                        className="font-mono"
+                        required
+                      />
+                    </div>
+
+                    <DialogFooter>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setSaveDialogOpen(false)}
+                      >
+                        Batal
                       </Button>
-                      <Button variant="ghost" onClick={() => setSaveDialogOpen(false)} className="h-14 rounded-2xl font-bold text-slate-400 hover:text-slate-600">Batalkan</Button>
-                    </div>
-                  </div>
+                      <Button type="submit" disabled={saving}>
+                        {saving && (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        )}
+                        Daftarkan Stasiun
+                      </Button>
+                    </DialogFooter>
+                  </form>
                 </DialogContent>
               </Dialog>
-            </div>
-          )}
-        </div>
-      </Card>
-      
-      <div className="text-center">
-        <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">Realtime Synchronization Engine</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

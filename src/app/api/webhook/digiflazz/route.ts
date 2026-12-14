@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { sendWAMessage } from "@/lib/wahaHelper";
 import { generateTRXMessage } from "@/lib/trx-helper";
+import { parseDigiflazzStatus } from "@/lib/recurring-helper";
 
 export async function POST(req: Request) {
   try {
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
         finalStatus = "FAILED";
       }
 
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         status: finalStatus,
         token_sn: sn || trx.token_sn,
         price: price || trx.price,
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
         finalStatus = "FAILED";
       }
 
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         status: finalStatus,
         sn_ref: sn || trx.sn_ref,
         price: price || trx.price,
@@ -196,11 +197,36 @@ export async function POST(req: Request) {
           payload_redacted: JSON.stringify({ rc, message, sn }),
         });
       });
+    } else if (normalizedRefId.startsWith("REC")) {
+      // Logic for Recurring Services (NO WAHA)
+      const trx = await db("trx_recurring").where("ref_id", ref_id).first();
+      if (!trx) return NextResponse.json({ message: "TRX not found" });
+
+      if (trx.status === "SUCCESS") {
+        return NextResponse.json({ message: "Already processed" }, { status: 200 });
+      }
+
+      const finalStatus = parseDigiflazzStatus({ rc, status });
+
+      await db("trx_recurring").where("ref_id", ref_id).update({
+        status: finalStatus,
+        sn_ref: sn || trx.sn_ref,
+        price: price || trx.price,
+        message: message || trx.message,
+        raw_response: JSON.stringify(data),
+        updated_at: db.fn.now(),
+      });
+
+      await db("recurring_targets").where({ id: trx.target_id }).update({
+        last_trx_status: finalStatus,
+        last_trx_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
     }
 
     return NextResponse.json({ message: "Webhook processed" });
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Webhook] Error processing request:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

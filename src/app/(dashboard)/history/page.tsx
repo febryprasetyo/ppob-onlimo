@@ -1,17 +1,18 @@
 import db from "@/lib/db";
 import { HistoryTabs } from "@/components/history-tabs";
-import { History } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const dynamic = "force-dynamic";
 
 interface HistoryPageProps {
   searchParams: Promise<{
     tab?: string;
+    q?: string;
   }>;
 }
 
 export default async function HistoryPage({ searchParams }: HistoryPageProps) {
-  const { tab } = await searchParams;
+  const { tab, q } = await searchParams;
   const currentTab = tab || "pln";
 
   const historyPln = await db("trx_pln")
@@ -28,27 +29,46 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
     .select("*")
     .orderBy("created_at", "desc");
 
-  return (
-    <div className="space-y-8 animate-slide-in-bottom">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 flex items-center gap-4">
-            <div className="p-3 premium-gradient rounded-2xl shadow-xl shadow-blue-500/20">
-              <History className="h-8 w-8 text-white" />
-            </div>
-            <span className="text-gradient">Riwayat Transaksi</span>
-          </h1>
-          <p className="text-slate-500 mt-3 font-bold text-sm uppercase tracking-widest pl-1 border-l-4 border-blue-500 ml-1">
-            Transaction Logs • Global Audit Monitor
-          </p>
-        </div>
-      </div>
+  const historyRecurringRaw = await db("trx_recurring")
+    .select("*")
+    .orderBy("created_at", "desc");
 
-      <HistoryTabs 
-        defaultTab={currentTab} 
-        historyPln={historyPln} 
-        historyOrbit={historyOrbit} 
+  const historyRecurring = historyRecurringRaw.map((row: Record<string, unknown>) => ({
+    ref_id: String(row.ref_id),
+    target_id: Number(row.target_id),
+    group_id: Number(row.group_id),
+    group_name_snapshot: String(row.group_name_snapshot || ""),
+    lokasi_snapshot: String(row.lokasi_snapshot || ""),
+    customer_no: String(row.customer_no || ""),
+    sku: String(row.sku || ""),
+    product_name_snapshot: row.product_name_snapshot ? String(row.product_name_snapshot) : null,
+    price: Number(row.price || 0),
+    status: String(row.status || "PENDING"),
+    sn_ref: row.sn_ref ? String(row.sn_ref) : null,
+    message: row.message ? String(row.message) : null,
+    raw_response: row.raw_response ? String(row.raw_response) : null,
+    is_billed: Boolean(row.is_billed),
+    executed_by: row.executed_by ? String(row.executed_by) : null,
+    created_at:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at),
+  }));
+
+  return (
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Riwayat Transaksi"
+        description="Log transaksi token listrik PLN, paket data Orbit, e-money, dan layanan berkala."
+      />
+
+      <HistoryTabs
+        defaultTab={currentTab}
+        initialSearch={q || ""}
+        historyPln={historyPln}
+        historyOrbit={historyOrbit}
         historyEmoney={historyEmoney}
+        historyRecurring={historyRecurring}
       />
     </div>
   );

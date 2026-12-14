@@ -1,43 +1,102 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  CreditCard, 
-  Plus, 
-  TrendingUp, 
-  History as HistoryIcon, 
-  FileText, 
-  Eye, 
+import {
+  CreditCard,
+  Plus,
+  TrendingUp,
+  FileText,
+  Eye,
   CheckCircle,
   Download,
   Zap,
-  Wifi
+  Wifi,
+  Repeat,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TablePagination, usePagination } from "@/components/ui/table-pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { NewInvoiceDialog } from "@/components/finance/new-invoice-dialog";
+
+interface InvoiceSummaryRow {
+  id: string;
+  invoice_no: string;
+  period: string;
+  total_amount: number | string;
+  status: string;
+  created_at: string;
+}
+
+interface ReportDetailRow {
+  created_at: string;
+  category: string;
+  asset_name: string;
+  group_name?: string | null;
+  detail?: string | null;
+  sku?: string | null;
+  price: number | string;
+  status?: string;
+}
+
+interface ReportData {
+  summary: {
+    pln: number;
+    orbit: number;
+    recurring: number;
+    total: number;
+  };
+  details: ReportDetailRow[];
+}
 
 function FinancePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  
+  const { toast } = useToast();
+
   const currentTab = searchParams.get("tab") || "deposit";
 
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [report, setReport] = useState<any>(null);
+  const [invoices, setInvoices] = useState<InvoiceSummaryRow[]>([]);
+  const [report, setReport] = useState<ReportData | null>(null);
   const [newInvOpen, setNewInvOpen] = useState(false);
+  const [confirmPayInvoice, setConfirmPayInvoice] =
+    useState<InvoiceSummaryRow | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [filter, setFilter] = useState({
     month: String(new Date().getMonth() + 1),
     year: String(new Date().getFullYear()),
+    scope: "all",
   });
+
+  const invPagination = usePagination(invoices, 10);
+  const realizationPagination = usePagination(report?.details ?? [], 15);
 
   const onTabChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -45,164 +104,235 @@ function FinancePageContent() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-
-  const fetchInvoices = async () => {
+  const fetchInvoices = useCallback(async () => {
     try {
       const res = await fetch("/api/finance/invoices");
       const json = await res.json();
       if (json.success) setInvoices(json.data);
-    } catch (err) {
-      console.error("Fetch invoices failed", err);
+    } catch {
+      toast({
+        title: "Gagal Memuat Invoice",
+        description: "Tidak dapat mengambil daftar pengajuan deposit.",
+        variant: "error",
+      });
     }
-  };
+  }, [toast]);
 
-  const fetchReport = async () => {
+  const fetchReport = useCallback(async () => {
     try {
-      const res = await fetch(`/api/finance/report?month=${filter.month}&year=${filter.year}`);
+      const res = await fetch(
+        `/api/finance/report?month=${filter.month}&year=${filter.year}&scope=${filter.scope}`
+      );
       const json = await res.json();
       if (json.success) setReport(json.data);
-    } catch (err) {
-      console.error("Fetch report failed", err);
+    } catch {
+      toast({
+        title: "Gagal Memuat Laporan",
+        description: "Tidak dapat mengambil laporan realisasi keuangan.",
+        variant: "error",
+      });
+    }
+  }, [filter.month, filter.year, filter.scope, toast]);
+
+  const handleConfirmPaid = async () => {
+    if (!confirmPayInvoice) return;
+    setUpdatingStatus(true);
+    try {
+      const res = await fetch(`/api/finance/invoices/${confirmPayInvoice.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "PAID" }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast({
+          title: "Status Invoice Diperbarui",
+          description: `Invoice ${confirmPayInvoice.invoice_no} ditandai LUNAS.`,
+          variant: "success",
+        });
+        setConfirmPayInvoice(null);
+        fetchInvoices();
+      } else {
+        toast({
+          title: "Gagal Memperbarui Status",
+          description: json.error || "Gagal memperbarui status invoice.",
+          variant: "error",
+        });
+      }
+    } catch {
+      toast({
+        title: "Kesalahan Koneksi",
+        description: "Tidak dapat menghubungi server.",
+        variant: "error",
+      });
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
-  const updateInvoiceStatus = async (id: number, status: string) => {
-    try {
-      const res = await fetch(`/api/finance/invoices/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const json = await res.json();
-      if (json.success) fetchInvoices();
-    } catch (err) {
-      console.error("Update status failed", err);
-    }
+  const handleExportCsv = () => {
+    if (!report || !report.details || report.details.length === 0) return;
+
+    const escapeCsv = (val: string | number | null | undefined) => {
+      const str = String(val ?? "");
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      "Waktu",
+      "Kategori",
+      "Grup",
+      "Nama Aset",
+      "SN / Ref Info",
+      "Biaya HPP (Rp)",
+    ];
+    const rows = report.details.map((trx) => [
+      escapeCsv(new Date(trx.created_at).toLocaleString("id-ID")),
+      escapeCsv(trx.category === "RECURRING" ? "Layanan Berkala" : trx.category),
+      escapeCsv(trx.group_name || "-"),
+      escapeCsv(trx.asset_name),
+      escapeCsv(trx.detail || "-"),
+      Number(trx.price || 0),
+    ]);
+
+    const csvLines = [
+      headers.join(","),
+      ...rows.map((r) => r.join(",")),
+      `,,,,"TOTAL REALISASI",${Number(report.summary?.total || 0)}`,
+    ];
+
+    const blob = new Blob(["\uFEFF" + csvLines.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `realisasi-keuangan-${filter.year}-${filter.month.padStart(
+      2,
+      "0"
+    )}-${filter.scope}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Laporan Diekspor",
+      description: "File CSV realisasi berhasil diunduh.",
+      variant: "success",
+    });
   };
 
   useEffect(() => {
     fetchInvoices();
-  }, []);
+  }, [fetchInvoices]);
 
   useEffect(() => {
     fetchReport();
-  }, [filter]);
+  }, [fetchReport]);
 
   return (
-    <div className="space-y-8 animate-slide-in-bottom pb-20">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 flex items-center gap-4">
-            <div className="p-3 premium-gradient rounded-2xl shadow-xl shadow-blue-500/20">
-              <CreditCard className="h-8 w-8 text-white" />
-            </div>
-            <span className="text-gradient">Modul Keuangan</span>
-          </h1>
-          <p className="text-slate-500 mt-3 font-bold text-sm uppercase tracking-widest pl-1 border-l-4 border-blue-500 ml-1">
-            Financial Operations • Budget & Deposit Unit
-          </p>
-        </div>
-        <Button onClick={() => setNewInvOpen(true)} className="premium-gradient hover:opacity-95 text-white shadow-xl shadow-blue-500/20 transition-all active:scale-95 h-16 rounded-2xl px-10 font-black uppercase text-xs tracking-widest flex gap-3">
-          <Plus className="h-5 w-5" /> Buat Pengajuan Deposit
-        </Button>
-      </div>
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Modul Keuangan"
+        description="Pengajuan anggaran deposit operasional dan laporan realisasi pengeluaran."
+        actions={
+          <Button onClick={() => setNewInvOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Buat Pengajuan Deposit
+          </Button>
+        }
+      />
 
-      <Tabs defaultValue={currentTab} onValueChange={onTabChange} className="w-full space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/50 backdrop-blur-md p-2 rounded-[2rem] border border-white shadow-xl shadow-slate-200/50">
-          <TabsList className="bg-slate-100/80 h-14 p-1.5 gap-2 rounded-[1.6rem] w-full sm:w-fit">
-            <TabsTrigger 
-              value="deposit" 
-              className="px-8 rounded-[1.2rem] h-full data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-lg transition-all duration-500 gap-3 font-black uppercase text-[10px] tracking-widest"
-            >
-              <CreditCard className="h-4 w-4" />
-              Pengajuan Deposit
-            </TabsTrigger>
-            <TabsTrigger 
-              value="realization" 
-              className="px-8 rounded-[1.2rem] h-full data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-lg transition-all duration-500 gap-3 font-black uppercase text-[10px] tracking-widest"
-            >
-              <TrendingUp className="h-4 w-4" />
-              Laporan Realisasi
-            </TabsTrigger>
-          </TabsList>
-          
-          <div className="hidden lg:flex items-center gap-2 px-6 py-2 bg-emerald-50 text-emerald-700 rounded-2xl border border-emerald-100/50">
-            <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest">Sistem Keuangan Mandiri</span>
-          </div>
-        </div>
+      <Tabs
+        defaultValue={currentTab}
+        onValueChange={onTabChange}
+        className="w-full space-y-4"
+      >
+        <TabsList className="w-full sm:w-fit">
+          <TabsTrigger value="deposit">
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
+            Pengajuan Deposit
+          </TabsTrigger>
+          <TabsTrigger value="realization">
+            <TrendingUp className="h-4 w-4" aria-hidden="true" />
+            Laporan Realisasi
+          </TabsTrigger>
+        </TabsList>
 
-        <TabsContent value="deposit" className="mt-0 focus-visible:outline-none outline-none">
-          <Card className="border-none shadow-2xl shadow-slate-200/60 overflow-hidden rounded-[2.5rem] bg-white group">
-            <CardHeader className="bg-gradient-to-br from-slate-50 via-white to-transparent border-b border-slate-100 py-8 px-8">
-              <div className="flex items-center gap-5">
-                <div className="p-4 bg-slate-900 rounded-3xl shadow-2xl shadow-slate-500/30 group-hover:scale-110 transition-transform duration-500">
-                  <HistoryIcon className="h-7 w-7 text-white" />
-                </div>
-                <div>
-                  <CardTitle className="text-2xl font-black text-slate-800 tracking-tight">Riwayat Pengajuan Dana</CardTitle>
-                  <p className="text-sm text-slate-400 font-bold uppercase tracking-wider mt-1">Financial Audit • Deposit Ledger</p>
-                </div>
-              </div>
+        <TabsContent value="deposit" className="mt-0">
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-slate-100">
+              <CardTitle>Riwayat Pengajuan Dana</CardTitle>
+              <CardDescription>
+                Daftar pengajuan deposit dan status pembayaran invoice.
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto no-scrollbar">
+              <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-slate-50/80">
-                    <TableRow>
-                      <TableHead className="py-6 pl-8 font-black uppercase tracking-widest text-[10px] text-slate-400">No. Invoice</TableHead>
-                      <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Periode</TableHead>
-                      <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Nominal</TableHead>
-                      <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Status</TableHead>
-                      <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Tanggal Dibuat</TableHead>
-                      <TableHead className="text-right pr-8 font-black uppercase tracking-widest text-[10px] text-slate-400">Aksi</TableHead>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="pl-6">No. Invoice</TableHead>
+                      <TableHead>Periode</TableHead>
+                      <TableHead>Nominal</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Tanggal Dibuat</TableHead>
+                      <TableHead className="text-right pr-6">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {invoices.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-24">
-                          <div className="flex flex-col items-center gap-3 text-slate-300">
-                            <FileText className="h-12 w-12 opacity-20" />
-                            <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Belum ada pengajuan dana</p>
-                          </div>
+                        <TableCell colSpan={6} className="p-0">
+                          <EmptyState
+                            icon={FileText}
+                            title="Belum ada pengajuan deposit"
+                            description="Buat pengajuan deposit baru untuk memulai."
+                          />
                         </TableCell>
                       </TableRow>
                     ) : (
-                      invoices.map((inv) => (
-                        <TableRow key={inv.id} className="group hover:bg-slate-50 transition-all border-slate-50">
-                          <TableCell className="pl-8 font-black text-slate-900 font-mono text-[11px] group-hover:text-blue-600 transition-colors uppercase tracking-widest">{inv.invoice_no}</TableCell>
-                          <TableCell className="font-bold text-slate-600">
-                            {new Date(inv.period).toLocaleString('id-ID', { month: 'long', year: 'numeric' })}
+                      invPagination.paginatedItems.map((inv) => (
+                        <TableRow key={inv.id}>
+                          <TableCell className="pl-6 font-mono text-xs font-semibold text-slate-900">
+                            {inv.invoice_no}
+                          </TableCell>
+                          <TableCell className="font-medium text-slate-700">
+                            {new Date(inv.period).toLocaleString("id-ID", {
+                              month: "long",
+                              year: "numeric",
+                            })}
+                          </TableCell>
+                          <TableCell className="font-semibold text-slate-900 tabular-nums">
+                            Rp {Number(inv.total_amount).toLocaleString("id-ID")}
                           </TableCell>
                           <TableCell>
-                            <span className="font-black text-slate-900 text-lg tabular-nums">
-                              Rp {Number(inv.total_amount).toLocaleString("id-ID")}
-                            </span>
+                            <StatusBadge status={inv.status} />
                           </TableCell>
-                          <TableCell>
-                            <div className={cn(
-                              "inline-flex items-center px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] border transition-all shadow-sm",
-                              inv.status === "PAID" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                              inv.status === "CANCELLED" ? "bg-rose-50 text-rose-600 border-rose-100" :
-                              "bg-amber-50 text-amber-600 border-amber-100"
-                            )}>
-                              {inv.status}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">
+                          <TableCell className="text-xs text-slate-500 tabular-nums">
                             {new Date(inv.created_at).toLocaleDateString("id-ID")}
                           </TableCell>
-                          <TableCell className="text-right pr-8">
-                            <div className="flex justify-end gap-3">
+                          <TableCell className="text-right pr-6">
+                            <div className="flex justify-end gap-2">
                               <Link href={`/finance/invoice/${inv.id}`}>
-                                <Button variant="outline" className="h-12 w-12 rounded-2xl p-0 hover:bg-blue-50 border-slate-100 transition-all">
-                                  <Eye className="h-5 w-5 text-slate-400 group-hover:text-blue-600" />
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  aria-label={`Lihat detail invoice ${inv.invoice_no}`}
+                                >
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Detail
                                 </Button>
                               </Link>
                               {inv.status === "UNPAID" && (
-                                <Button className="h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] tracking-widest px-6 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex gap-3" onClick={() => updateInvoiceStatus(inv.id, "PAID")}>
-                                  <CheckCircle className="h-4 w-4" /> Bayar
+                                <Button
+                                  size="sm"
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  onClick={() => setConfirmPayInvoice(inv)}
+                                >
+                                  <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Tandai Lunas
                                 </Button>
                               )}
                             </div>
@@ -213,138 +343,241 @@ function FinancePageContent() {
                   </TableBody>
                 </Table>
               </div>
+              <TablePagination
+                currentPage={invPagination.currentPage}
+                totalPages={invPagination.totalPages}
+                totalItems={invPagination.totalItems}
+                pageSize={invPagination.pageSize}
+                onPageChange={invPagination.setPage}
+                onPageSizeChange={invPagination.setPageSize}
+                itemLabel="invoice"
+              />
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="realization" className="mt-0 focus-visible:outline-none outline-none">
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex flex-col md:flex-row gap-6 p-8 bg-white rounded-[2.5rem] border border-white shadow-2xl shadow-slate-200/50 items-end">
-              <div className="space-y-3 flex-1">
-                <Label className="font-black text-[10px] uppercase tracking-[0.2em] text-slate-400 pl-1">Periode Laporan</Label>
-                <div className="flex gap-4">
-                  <select className="h-14 px-6 rounded-2xl border border-slate-100 bg-slate-50/50 flex-1 font-bold text-slate-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/5 transition-all text-sm" value={filter.month} onChange={(e) => setFilter({...filter, month: e.target.value})}>
+        <TabsContent value="realization" className="mt-0 space-y-6">
+          <Card>
+            <CardContent className="p-4 flex flex-col md:flex-row items-stretch md:items-end justify-between gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-2xl">
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-month">Bulan</Label>
+                  <select
+                    id="report-month"
+                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    value={filter.month}
+                    onChange={(e) => {
+                      setFilter({ ...filter, month: e.target.value });
+                      realizationPagination.setPage(1);
+                    }}
+                  >
                     {[...Array(12)].map((_, i) => (
-                      <option key={i+1} value={String(i+1)}>{new Date(2024, i).toLocaleString('id-ID', {month: 'long'})}</option>
+                      <option key={i + 1} value={String(i + 1)}>
+                        {new Date(2024, i).toLocaleString("id-ID", {
+                          month: "long",
+                        })}
+                      </option>
                     ))}
                   </select>
-                  <input type="number" className="h-14 px-6 rounded-2xl border border-slate-100 bg-slate-50/50 w-32 font-bold text-slate-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/5 transition-all text-sm" value={filter.year} onChange={(e) => setFilter({...filter, year: e.target.value})} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-year">Tahun</Label>
+                  <input
+                    id="report-year"
+                    type="number"
+                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    value={filter.year}
+                    onChange={(e) => {
+                      setFilter({ ...filter, year: e.target.value });
+                      realizationPagination.setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="report-scope">Cakupan</Label>
+                  <select
+                    id="report-scope"
+                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    value={filter.scope}
+                    onChange={(e) => {
+                      setFilter({ ...filter, scope: e.target.value });
+                      realizationPagination.setPage(1);
+                    }}
+                  >
+                    <option value="all">Semua</option>
+                    <option value="onlimo">ONLIMO</option>
+                    <option value="recurring">Layanan Berkala</option>
+                  </select>
                 </div>
               </div>
-              <Button variant="outline" className="h-14 px-8 rounded-2xl border-slate-100 font-black uppercase text-[10px] tracking-widest text-slate-500 hover:bg-slate-50 flex gap-3">
-                <Download className="h-4 w-4" /> Export Report (CSV)
+
+              <Button
+                variant="outline"
+                onClick={handleExportCsv}
+                disabled={!report || !report.details?.length}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Export Report (CSV)
               </Button>
+            </CardContent>
+          </Card>
+
+          {report && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                title="Total Realisasi PLN"
+                value={`Rp ${Number(report.summary.pln || 0).toLocaleString(
+                  "id-ID"
+                )}`}
+                subtitle="Pengeluaran transaksi token listrik"
+                icon={Zap}
+              />
+              <StatCard
+                title="Total Realisasi Orbit"
+                value={`Rp ${Number(report.summary.orbit || 0).toLocaleString(
+                  "id-ID"
+                )}`}
+                subtitle="Pengeluaran paket data internet"
+                icon={Wifi}
+              />
+              <StatCard
+                title="Total Realisasi Layanan Berkala"
+                value={`Rp ${Number(
+                  report.summary.recurring || 0
+                ).toLocaleString("id-ID")}`}
+                subtitle="Pengeluaran layanan berkala non-Onlimo"
+                icon={Repeat}
+                tone="success"
+              />
+              <StatCard
+                title="Grand Total Realisasi"
+                value={`Rp ${Number(report.summary.total || 0).toLocaleString(
+                  "id-ID"
+                )}`}
+                subtitle="Total pengeluaran berhasil periode ini"
+                icon={CreditCard}
+                tone="primary"
+              />
             </div>
+          )}
 
-            {report && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <Card className="border-none shadow-2xl shadow-blue-500/10 overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-blue-600 to-blue-700 group hover:scale-[1.02] transition-transform duration-500">
-                  <CardContent className="p-8 relative">
-                    <div className="absolute top-0 right-0 p-8 opacity-20 group-hover:scale-110 transition-transform duration-700">
-                      <Zap className="h-20 w-20 text-white" />
-                    </div>
-                    <p className="text-blue-100/60 font-black uppercase tracking-[0.2em] text-[10px] mb-4">Total Realisasi PLN</p>
-                    <h3 className="text-4xl font-black text-white tabular-nums tracking-tighter">Rp {report.summary.pln.toLocaleString("id-ID")}</h3>
-                  </CardContent>
-                </Card>
-                <Card className="border-none shadow-2xl shadow-indigo-500/10 overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-indigo-600 to-indigo-700 group hover:scale-[1.02] transition-transform duration-500">
-                  <CardContent className="p-8 relative">
-                    <div className="absolute top-0 right-0 p-8 opacity-20 group-hover:scale-110 transition-transform duration-700">
-                      <Wifi className="h-20 w-20 text-white" />
-                    </div>
-                    <p className="text-indigo-100/60 font-black uppercase tracking-[0.2em] text-[10px] mb-4">Total Realisasi Orbit</p>
-                    <h3 className="text-4xl font-black text-white tabular-nums tracking-tighter">Rp {report.summary.orbit.toLocaleString("id-ID")}</h3>
-                  </CardContent>
-                </Card>
-                <Card className="border-none shadow-2xl shadow-slate-900/10 overflow-hidden rounded-[2.5rem] bg-slate-900 group hover:scale-[1.02] transition-transform duration-500">
-                  <CardContent className="p-8 relative">
-                    <div className="absolute top-0 right-0 p-8 opacity-20 group-hover:scale-110 transition-transform duration-700">
-                      <CreditCard className="h-20 w-20 text-white" />
-                    </div>
-                    <p className="text-slate-500 font-black uppercase tracking-[0.2em] text-[10px] mb-4">Grand Total Realisasi</p>
-                    <h3 className="text-4xl font-black text-emerald-400 tabular-nums tracking-tighter">Rp {report.summary.total.toLocaleString("id-ID")}</h3>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            <Card className="border-none shadow-2xl shadow-slate-200/60 overflow-hidden rounded-[2.5rem] bg-white group">
-              <CardHeader className="bg-gradient-to-br from-slate-50 via-white to-transparent border-b border-slate-100 py-8 px-8">
-                <div className="flex items-center gap-5">
-                  <div className="p-4 bg-emerald-500 rounded-3xl shadow-2xl shadow-emerald-500/30 group-hover:scale-110 transition-transform duration-500">
-                    <FileText className="h-7 w-7 text-white" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-2xl font-black text-slate-800 tracking-tight">Detail Transaksi Realisasi</CardTitle>
-                    <p className="text-sm text-slate-400 font-bold uppercase tracking-wider mt-1">Audit Ledger • Operational Successful Loop</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto no-scrollbar">
-                  <Table>
-                    <TableHeader className="bg-slate-50/80">
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-slate-100">
+              <CardTitle>Detail Transaksi Realisasi</CardTitle>
+              <CardDescription>
+                Rincian transaksi berhasil pada periode bulan terpilih.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="pl-6">Waktu</TableHead>
+                      <TableHead>Kategori</TableHead>
+                      <TableHead>Nama Aset</TableHead>
+                      <TableHead>SN / Ref Info</TableHead>
+                      <TableHead className="text-right pr-6">
+                        Biaya (HPP)
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {!report || report.details.length === 0 ? (
                       <TableRow>
-                        <TableHead className="py-6 pl-8 font-black uppercase tracking-widest text-[10px] text-slate-400">Waktu</TableHead>
-                        <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Kategori</TableHead>
-                        <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Nama Aset</TableHead>
-                        <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">SN / Ref Info</TableHead>
-                        <TableHead className="text-right pr-8 font-black uppercase tracking-widest text-[10px] text-slate-400">Biaya (HPP)</TableHead>
+                        <TableCell colSpan={5} className="p-0">
+                          <EmptyState
+                            icon={FileText}
+                            title="Tidak ada transaksi di periode ini"
+                            description="Pilih bulan dan tahun lain untuk melihat realisasi."
+                          />
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {!report || report.details.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} className="text-center py-24">
-                            <div className="flex flex-col items-center gap-3 text-slate-300">
-                              <HistoryIcon className="h-12 w-12 opacity-20" />
-                              <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Tidak ada transaksi di periode ini</p>
-                            </div>
+                    ) : (
+                      realizationPagination.paginatedItems.map(
+                        (trx: ReportDetailRow, i: number) => (
+                          <TableRow key={`${trx.created_at}-${trx.asset_name}-${i}`}>
+                          <TableCell className="pl-6 text-xs text-slate-500 tabular-nums">
+                            {new Date(trx.created_at).toLocaleString("id-ID")}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                trx.category === "PLN"
+                                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                                  : trx.category === "RECURRING"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : "bg-blue-50 text-blue-700 border-blue-200"
+                              )}
+                            >
+                              {trx.category === "RECURRING"
+                                ? "Layanan Berkala"
+                                : trx.category}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-semibold text-slate-900">
+                            <div>{trx.asset_name}</div>
+                            {trx.group_name && (
+                              <p className="text-xs font-normal text-slate-500">
+                                {trx.group_name}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-slate-600 max-w-[240px] truncate">
+                            {trx.detail || "-"}
+                          </TableCell>
+                          <TableCell className="text-right pr-6 font-semibold text-emerald-700 tabular-nums">
+                            Rp {Number(trx.price).toLocaleString("id-ID")}
                           </TableCell>
                         </TableRow>
-                      ) : (
-                        report.details.map((trx: any, i: number) => (
-                          <TableRow key={i} className="group hover:bg-slate-50 transition-all border-slate-50">
-                            <TableCell className="pl-8 text-[11px] font-bold text-slate-400 uppercase">
-                              {new Date(trx.created_at).toLocaleString("id-ID")}
-                            </TableCell>
-                            <TableCell>
-                              <div className={cn(
-                                "inline-flex items-center px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border",
-                                trx.category === 'PLN' ? 'bg-yellow-50 text-yellow-600 border-yellow-100' : 'bg-blue-50 text-blue-600 border-blue-100'
-                              )}>
-                                {trx.category}
-                              </div>
-                            </TableCell>
-                            <TableCell className="font-black text-slate-800 tracking-tight uppercase">{trx.asset_name}</TableCell>
-                            <TableCell className="font-mono text-[10px] text-slate-400 group-hover:text-slate-600 transition-colors uppercase tracking-widest">
-                              <span className="truncate max-w-[200px] block font-bold">{trx.detail}</span>
-                            </TableCell>
-                            <TableCell className="text-right pr-8">
-                              <span className="font-black text-emerald-600 tabular-nums text-lg">
-                                Rp {Number(trx.price).toLocaleString("id-ID")}
-                              </span>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              <TablePagination
+                currentPage={realizationPagination.currentPage}
+                totalPages={realizationPagination.totalPages}
+                totalItems={realizationPagination.totalItems}
+                pageSize={realizationPagination.pageSize}
+                onPageChange={realizationPagination.setPage}
+                onPageSizeChange={realizationPagination.setPageSize}
+                pageSizeOptions={[15, 30, 50, 100]}
+                itemLabel="transaksi"
+              />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
-      <NewInvoiceDialog 
-        open={newInvOpen} 
-        onOpenChange={setNewInvOpen} 
-        onSuccess={(inv) => {
+      <NewInvoiceDialog
+        open={newInvOpen}
+        onOpenChange={setNewInvOpen}
+        onSuccess={() => {
           fetchInvoices();
-          // Optional: redirect to invoice detail
-          // window.location.href = `/finance/invoice/${inv.id}`;
-        }} 
+          toast({
+            title: "Invoice Dibuat",
+            description: "Pengajuan deposit baru berhasil disimpan.",
+            variant: "success",
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!confirmPayInvoice}
+        onOpenChange={(open) => !open && setConfirmPayInvoice(null)}
+        title="Konfirmasi Pembayaran Invoice"
+        description={
+          confirmPayInvoice
+            ? `Tandai invoice ${confirmPayInvoice.invoice_no} senilai Rp ${Number(
+                confirmPayInvoice.total_amount
+              ).toLocaleString("id-ID")} sebagai LUNAS?`
+            : undefined
+        }
+        confirmLabel="Ya, Tandai Lunas"
+        loading={updatingStatus}
+        onConfirm={handleConfirmPaid}
       />
     </div>
   );
@@ -352,9 +585,15 @@ function FinancePageContent() {
 
 export default function FinancePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-slate-400 font-bold text-sm uppercase tracking-widest animate-pulse">Memuat halaman keuangan...</div>}>
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-96 w-full rounded-xl" />
+        </div>
+      }
+    >
       <FinancePageContent />
     </Suspense>
   );
 }
-

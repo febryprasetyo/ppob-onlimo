@@ -1,10 +1,16 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { Receipt, Download, Loader2, Search, Filter, Zap, Wifi, Printer, Edit3 } from "lucide-react";
+import { Receipt, Download, Loader2, Search, Zap, Wifi, Printer, Edit3, CalendarRange, CalendarClock } from "lucide-react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TablePagination, usePagination } from "@/components/ui/table-pagination";
+import { useToast } from "@/components/ui/toast";
 import {
   Select,
   SelectContent,
@@ -22,13 +28,31 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { ReportSummaryTable } from "./components/ReportSummaryTable";
+import {
+  ReportSummaryTable,
+  EditableSummaryDraft,
+  buildSummaryDraft,
+} from "./components/ReportSummaryTable";
 import { ReceiptGrid } from "./components/ReceiptGrid";
+import { MonthlyRecapView } from "./components/MonthlyRecapView";
+import {
+  MonthlyRecapPrint,
+  MonthlyRecapItem,
+  EditableRecapDraft,
+  buildRecapDraft,
+} from "./components/MonthlyRecapPrint";
+import { PrintPreviewEditDialog } from "./components/PrintPreviewEditDialog";
+import {
+  RecurringStrukSection,
+  RecurringStrukItem,
+  RecurringStrukGroup,
+} from "./components/RecurringStrukSection";
 import { handlePrintWithTitle } from "./utils/print-helper";
 
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -57,7 +81,7 @@ interface TrxData {
   wa_sent_at?: string | null;
   created_at: string;
   message?: string;
-  raw_response?: any;
+  raw_response?: unknown;
   provinsi?: string;
   kabupaten?: string;
   detail_lokasi?: string;
@@ -70,10 +94,21 @@ interface StrukClientProps {
   dataOrbit: TrxData[];
   assetsPln: AssetData[];
   assetsOrbit: AssetData[];
+  dataRecurring?: RecurringStrukItem[];
+  recurringGroups?: RecurringStrukGroup[];
 }
 
-export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: StrukClientProps) {
-  const [activeTab, setActiveTab] = useState<"pln" | "orbit">("pln");
+export function StrukClient({
+  dataPln,
+  dataOrbit,
+  assetsPln,
+  assetsOrbit,
+  dataRecurring = [],
+  recurringGroups = [],
+}: StrukClientProps) {
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<"pln" | "orbit" | "recurring">("pln");
+  const klhkTab: "pln" | "orbit" = activeTab === "orbit" ? "orbit" : "pln";
   const [localDataPln, setLocalDataPln] = useState<TrxData[]>(dataPln);
   const [localDataOrbit, setLocalDataOrbit] = useState<TrxData[]>(dataOrbit);
   const [localAssetsPln, setLocalAssetsPln] = useState<AssetData[]>(assetsPln || []);
@@ -105,11 +140,27 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
   const [monthFilter, setMonthFilter] = useState("all");
   const [keteranganInput, setKeteranganInput] = useState("");
   const [updatingKeterangan, setUpdatingKeterangan] = useState(false);
-  const [printMode, setPrintMode] = useState<"all" | "table" | "receipts">("all");
+  const [viewMode, setViewMode] = useState<"single" | "recap">("single");
+  const [printMode, setPrintMode] = useState<"all" | "table" | "receipts" | "recap">("all");
+  const [recapPrintState, setRecapPrintState] = useState<{
+    recapData: MonthlyRecapItem[];
+    startMonthLabel: string;
+    endMonthLabel: string;
+    periodSubtitle?: string;
+    categoryLabel: string;
+    priceBasisLabel: string;
+    grandTotalStations: number;
+    grandTotalTrx: number;
+    grandTotalPrice: number;
+  } | null>(null);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [reviewNotes, setReviewNotes] = useState<{ [key: number]: string }>({});
   const [pendingPrintType, setPendingPrintType] = useState<"table" | "receipts" | null>(null);
   const [savingNotes, setSavingNotes] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"table" | "recap">("table");
+  const [editedSummaryDraft, setEditedSummaryDraft] = useState<EditableSummaryDraft | null>(null);
+  const [editedRecapDraft, setEditedRecapDraft] = useState<EditableRecapDraft | null>(null);
 
   useEffect(() => {
     if (selectedTrx) {
@@ -200,6 +251,9 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
     })
     .sort((a, b) => a.nama_stasiun.localeCompare(b.nama_stasiun));
 
+  const listPagination = usePagination(filteredData, 10);
+  const reviewPagination = usePagination(filteredData, 10);
+
   const handleDownload = async () => {
     if (receiptRef.current === null) return;
     setDownloading(true);
@@ -244,7 +298,11 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
       });
       const json = await res.json();
       if (!json.success) {
-        alert("Gagal memperbarui keterangan: " + (json.error || "Unknown error"));
+        toast({
+          title: "Gagal Memperbarui Keterangan",
+          description: json.error || "Terjadi kesalahan saat menyimpan keterangan.",
+          variant: "error",
+        });
         return;
       }
 
@@ -261,9 +319,17 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
 
       // Update selectedTrx too so the display updates
       setSelectedTrx(prev => prev ? { ...prev, keterangan: keteranganInput } : null);
-      alert("Keterangan berhasil disimpan!");
-    } catch (err: any) {
-      alert("Terjadi kesalahan: " + err.message);
+      toast({
+        title: "Keterangan Disimpan",
+        description: `Keterangan untuk ${selectedTrx.nama_stasiun} berhasil diperbarui.`,
+        variant: "success",
+      });
+    } catch (err: unknown) {
+      toast({
+        title: "Kesalahan Sistem",
+        description: err instanceof Error ? err.message : "Gagal menyimpan keterangan.",
+        variant: "error",
+      });
     } finally {
       setUpdatingKeterangan(false);
     }
@@ -277,10 +343,11 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
   };
 
   const onTabChange = (val: string) => {
-    setActiveTab(val as "pln" | "orbit");
+    setActiveTab(val as "pln" | "orbit" | "recurring");
     setSelectedTrx(null);
     setSearch("");
     setMonthFilter("all");
+    listPagination.setPage(1);
   };
 
   // Receipt Details Computation
@@ -342,7 +409,7 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
   if (selectedTrx?.sku === "ORBIT50") voucherName = "Telkomsel Data Orbit 50 GB 30 Hari";
   if (selectedTrx?.sku === "ORBIT100") voucherName = "Telkomsel Data Orbit 100 GB 30 Hari";
 
-  // Helper to compute receipt details for a given transaction (reusable for grid)
+  // Helper to compute receipt details for a given transaction (reusable for grid & recap)
   const computeReceiptDetails = (trx: TrxData) => {
     let _tokenCode = "-";
     let _customerName = "-";
@@ -354,7 +421,15 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
     let _idLabel = "IDPEL";
     let _idValue = "-";
 
-    if (activeTab === "pln") {
+    // Strictly detect PLN vs Orbit per transaction
+    const trxWithCategory = trx as TrxData & { category?: string };
+    const isPln = trxWithCategory.category
+      ? trxWithCategory.category === "pln"
+      : (trx.sku && trx.sku.toLowerCase().startsWith("pln")) ||
+        Boolean(trx.meter_number && !trx.phone_number) ||
+        activeTab === "pln";
+
+    if (isPln) {
       if (trx.token_sn && trx.token_sn.includes("/")) {
         const parts = trx.token_sn.split("/");
         _tokenCode = parts[0]?.trim() || "-";
@@ -371,14 +446,17 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
         const numMatch = trx.sku.match(/\d+/);
         if (numMatch) _rpToken = parseInt(numMatch[0]) * 1000;
         else _rpToken = trx.price || 0;
+      } else {
+        _rpToken = trx.price || 0;
       }
       _adminFee = 3500;
       _totalBayar = _rpToken + _adminFee;
       _idLabel = "IDPEL";
       _idValue = trx.meter_number || "-";
     } else {
+      // Orbit transaction (Total Bayar struk resmi Rp 101.000)
       _adminFee = 1000;
-      _rpToken = trx.price || 0;
+      _rpToken = trx.price || 100000;
       _totalBayar = 101000;
       _idLabel = "NO CUSTOMER";
       _idValue = trx.phone_number || "-";
@@ -393,6 +471,7 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
     });
     setReviewNotes(initialNotes);
     setPendingPrintType(type);
+    reviewPagination.setPage(1);
     setIsReviewOpen(true);
   };
 
@@ -453,14 +532,20 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
 
       const category = activeTab === "pln" ? "PLN" : "Orbit";
       if (pendingPrintType === "table") {
-        handlePrintWithTitle(
-          "landscape",
-          "table",
-          category,
-          monthFilter,
-          () => setPrintMode("table"),
-          () => setPrintMode("all")
-        );
+        const updatedFilteredData = filteredData.map((t) => ({
+          ...t,
+          keterangan: reviewNotes[t.asset_id] !== undefined ? reviewNotes[t.asset_id] : t.keterangan,
+        }));
+        const draft = buildSummaryDraft({
+          filteredData: updatedFilteredData,
+          activeTab: klhkTab,
+          reportMonthLabel,
+          formatRupiah,
+          computeReceiptDetails,
+        });
+        setEditedSummaryDraft(draft);
+        setPreviewMode("table");
+        setIsPreviewOpen(true);
       } else if (pendingPrintType === "receipts") {
         handlePrintWithTitle(
           "portrait",
@@ -473,9 +558,103 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
       }
     } catch (err) {
       console.error("Gagal menyimpan keterangan", err);
-      alert("Gagal menyimpan keterangan.");
+      toast({
+        title: "Gagal Menyimpan Keterangan",
+        description: "Terjadi kesalahan saat menyimpan catatan stasiun.",
+        variant: "error",
+      });
     } finally {
       setSavingNotes(false);
+    }
+  };
+
+  const handlePrintRecap = (recapProps: {
+    recapData: MonthlyRecapItem[];
+    startMonthLabel: string;
+    endMonthLabel: string;
+    periodSubtitle?: string;
+    categoryLabel: string;
+    priceBasisLabel: string;
+    grandTotalStations: number;
+    grandTotalTrx: number;
+    grandTotalPrice: number;
+  }) => {
+    setRecapPrintState(recapProps);
+    const draft = buildRecapDraft({
+      recapData: recapProps.recapData,
+      startMonthLabel: recapProps.startMonthLabel,
+      endMonthLabel: recapProps.endMonthLabel,
+      grandTotalStations: recapProps.grandTotalStations,
+      grandTotalTrx: recapProps.grandTotalTrx,
+      grandTotalPrice: recapProps.grandTotalPrice,
+      formatRupiah,
+    });
+    setEditedRecapDraft(draft);
+    setPreviewMode("recap");
+    setIsPreviewOpen(true);
+  };
+
+  const handleResetPreviewDraft = () => {
+    if (previewMode === "table") {
+      setEditedSummaryDraft(
+        buildSummaryDraft({
+          filteredData,
+          activeTab: klhkTab,
+          reportMonthLabel,
+          formatRupiah,
+          computeReceiptDetails,
+        })
+      );
+    } else if (recapPrintState) {
+      setEditedRecapDraft(
+        buildRecapDraft({
+          recapData: recapPrintState.recapData,
+          startMonthLabel: recapPrintState.startMonthLabel,
+          endMonthLabel: recapPrintState.endMonthLabel,
+          grandTotalStations: recapPrintState.grandTotalStations,
+          grandTotalTrx: recapPrintState.grandTotalTrx,
+          grandTotalPrice: recapPrintState.grandTotalPrice,
+          formatRupiah,
+        })
+      );
+    }
+  };
+
+  const handleExecutePreviewPrint = () => {
+    // Temporarily close modal so Radix backdrop overlay (bg-black/50) is completely removed during print,
+    // then automatically reopen in afterprint with all edits preserved.
+    setIsPreviewOpen(false);
+
+    if (previewMode === "table") {
+      const category = activeTab === "pln" ? "PLN" : "Orbit";
+      handlePrintWithTitle(
+        "portrait",
+        "table",
+        category,
+        monthFilter,
+        () => setPrintMode("table"),
+        () => {
+          setPrintMode("all");
+          setIsPreviewOpen(true);
+        }
+      );
+    } else if (recapPrintState) {
+      const catClean = recapPrintState.categoryLabel.replace(/[^a-zA-Z0-9]/g, "-");
+      const monthClean = `${recapPrintState.startMonthLabel}-sd-${recapPrintState.endMonthLabel}`.replace(
+        /[^a-zA-Z0-9]/g,
+        "-"
+      );
+      handlePrintWithTitle(
+        "portrait",
+        "recap",
+        catClean,
+        monthClean,
+        () => setPrintMode("recap"),
+        () => {
+          setPrintMode("all");
+          setIsPreviewOpen(true);
+        }
+      );
     }
   };
 
@@ -483,161 +662,275 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
   const reportMonthLabel = monthFilter !== "all" ? formatMonthLabel(monthFilter) : "Semua Bulan";
 
   return (
-    <div className="space-y-8 animate-slide-in-bottom pb-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 no-print">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 flex items-center gap-4">
-            <div className="p-3 premium-gradient rounded-2xl shadow-xl shadow-blue-500/20">
-              <Receipt className="h-8 w-8 text-white" />
-            </div>
-            <span className="text-gradient">Struk Transaksi</span>
-          </h1>
-          <p className="text-slate-500 mt-3 font-bold text-sm uppercase tracking-widest pl-1 border-l-4 border-blue-500 ml-1">
-            Cetak Struk Pembelian
-          </p>
-        </div>
-        <div className="flex gap-4">
-          <Button
-            onClick={() => handleOpenReview("table")}
-            disabled={filteredData.length === 0}
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20 rounded-2xl h-14 px-6 font-black uppercase text-[11px] tracking-widest flex items-center gap-2 transition-all active:scale-95"
-          >
-            <Printer className="h-4 w-4" />
-            Cetak Tabel (Landscape)
-          </Button>
-          <Button
-            onClick={() => handleOpenReview("receipts")}
-            disabled={filteredData.length === 0}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 rounded-2xl h-14 px-6 font-black uppercase text-[11px] tracking-widest flex items-center gap-2 transition-all active:scale-95"
-          >
-            <Printer className="h-4 w-4" />
-            Cetak Struk (Portrait)
-          </Button>
-        </div>
+    <div className="space-y-6 pb-8 print:space-y-0 print:pb-0 print:m-0 print:p-0">
+      <div className="no-print">
+        <PageHeader
+          title="Struk Transaksi"
+          description={
+            activeTab === "recurring"
+              ? "Pratinjau, cetak grid struk, rekap ringkas, atau unduh PNG struk layanan berkala."
+              : viewMode === "recap"
+                ? "Rekapan pembelian struk per rentang bulan dan ekspor laporan."
+                : "Pratinjau, cetak laporan tabel A4, atau unduh struk per transaksi."
+          }
+          actions={
+            activeTab !== "recurring" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg bg-slate-100 p-1 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("single")}
+                    className={cn(
+                      "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors",
+                      viewMode === "single"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                    Daftar &amp; Struk
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("recap")}
+                    className={cn(
+                      "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors",
+                      viewMode === "recap"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                    Rekapan Bulanan
+                  </button>
+                </div>
+
+                {viewMode === "single" && (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleOpenReview("table")}
+                      disabled={filteredData.length === 0}
+                    >
+                      <Printer className="h-4 w-4" aria-hidden="true" />
+                      Cetak Tabel A4
+                    </Button>
+                    <Button
+                      onClick={() => handleOpenReview("receipts")}
+                      disabled={filteredData.length === 0}
+                    >
+                      <Printer className="h-4 w-4" aria-hidden="true" />
+                      Cetak Struk A4
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        {/* Left Side: Table & Filters (Hidden when printing) */}
-        <div className="xl:col-span-8 space-y-6 no-print">
-          
-          <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-            <TabsList className="bg-slate-100/80 h-14 p-1.5 gap-2 rounded-[1.6rem] w-full sm:w-fit mb-4">
-              <TabsTrigger 
-                value="pln" 
-                className="px-8 rounded-[1.2rem] h-full data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-lg transition-all duration-500 gap-3 font-black uppercase text-[10px] tracking-widest"
-              >
-                <Zap className="h-4 w-4" />
-                Listrik Prabayar
-              </TabsTrigger>
-              <TabsTrigger 
-                value="orbit" 
-                className="px-8 rounded-[1.2rem] h-full data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-lg transition-all duration-500 gap-3 font-black uppercase text-[10px] tracking-widest"
-              >
-                <Wifi className="h-4 w-4" />
-                Paket Data Orbit
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1 group">
-              <Input
-                placeholder="Cari nama stasiun atau ID Pelanggan..."
-                className="pl-14 h-14 bg-white border-slate-200 shadow-sm focus-visible:ring-4 focus-visible:ring-blue-500/5 text-base rounded-2xl transition-all font-bold"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300 group-focus-within:text-blue-500 transition-colors" />
-            </div>
-            <div className="w-full md:w-[240px]">
-              <Select value={monthFilter} onValueChange={setMonthFilter}>
-                <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-200 shadow-sm px-6 font-bold text-slate-600 focus:ring-4 focus:ring-blue-500/5">
-                  <div className="flex items-center gap-3">
-                    <Filter className="h-4 w-4 text-slate-400" />
-                    <SelectValue placeholder="Pilih Bulan" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl border-none shadow-2xl p-2 bg-white">
-                  <SelectItem value="all" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Semua Bulan</SelectItem>
-                  {availableMonths.map((m) => (
-                    <SelectItem key={m} value={m} className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">
-                      {formatMonthLabel(m)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      {activeTab === "recurring" ? (
+        <div className="space-y-4">
+          <div className="no-print">
+            <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
+              <TabsList className="w-full sm:w-fit">
+                <TabsTrigger value="pln">
+                  <Zap className="h-4 w-4" aria-hidden="true" />
+                  Listrik Prabayar
+                </TabsTrigger>
+                <TabsTrigger value="orbit">
+                  <Wifi className="h-4 w-4" aria-hidden="true" />
+                  Paket Data Orbit
+                </TabsTrigger>
+                <TabsTrigger value="recurring">
+                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                  Layanan Berkala
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
-
-          <div className="rounded-[2rem] border border-slate-200 bg-white overflow-hidden shadow-sm">
-            <div className="max-h-[600px] overflow-auto no-scrollbar relative">
-              <Table>
-                <TableHeader className="bg-slate-50 border-b border-slate-100 sticky top-0 z-10">
-                  <TableRow>
-                    <TableHead className="py-4 pl-6 font-black uppercase tracking-widest text-[10px] text-slate-400">Tanggal</TableHead>
-                    <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Stasiun</TableHead>
-                    <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">
-                      {activeTab === "pln" ? "ID Pelanggan" : "No HP Orbit"}
-                    </TableHead>
-                    <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400 text-right pr-6">Nominal</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredData.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-center py-10">
-                        <span className="text-sm font-bold text-slate-400">Data Tidak Ditemukan</span>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredData.map((trx) => (
-                      <TableRow 
-                        key={trx.ref_id} 
-                        className={cn(
-                          "cursor-pointer hover:bg-blue-50/50 transition-colors",
-                          selectedTrx?.ref_id === trx.ref_id && "bg-blue-50"
-                        )}
-                        onClick={() => setSelectedTrx(trx)}
-                      >
-                        <TableCell className="py-4 pl-6">
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm font-bold text-slate-700">
-                              {new Date(trx.created_at).toLocaleDateString("id-ID", { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </span>
-                            <span className="text-[10px] text-slate-400">{new Date(trx.created_at).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' })} WIB</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-sm font-bold text-slate-700">{trx.nama_stasiun}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-sm font-mono text-slate-600">{trx.meter_number || trx.phone_number || "-"}</span>
-                        </TableCell>
-                        <TableCell className="text-right pr-6">
-                          <span className="text-sm font-bold text-emerald-600">Rp {trx.price.toLocaleString("id-ID")}</span>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
+          <RecurringStrukSection data={dataRecurring} groups={recurringGroups} />
         </div>
+      ) : viewMode === "recap" ? (
+        <div className="no-print">
+          <MonthlyRecapView
+            initialCategory={klhkTab}
+            dataPln={localDataPln.filter(
+              (t) =>
+                String(t.status || "").trim().toUpperCase() === "SUCCESS" &&
+                Number(t.price) > 0 &&
+                !String(t.ref_id || "").startsWith("placeholder-")
+            )}
+            dataOrbit={localDataOrbit.filter(
+              (t) =>
+                String(t.status || "").trim().toUpperCase() === "SUCCESS" &&
+                Number(t.price) > 0 &&
+                !String(t.ref_id || "").startsWith("placeholder-")
+            )}
+            computeReceiptDetails={computeReceiptDetails}
+            formatRupiah={formatRupiah}
+            onPrintRecap={handlePrintRecap}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 no-print">
+          {/* Left Side: Table & Filters */}
+          <div className="xl:col-span-8 space-y-4 no-print">
+            <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
+              <TabsList className="w-full sm:w-fit">
+                <TabsTrigger value="pln">
+                  <Zap className="h-4 w-4" aria-hidden="true" />
+                  Listrik Prabayar
+                </TabsTrigger>
+                <TabsTrigger value="orbit">
+                  <Wifi className="h-4 w-4" aria-hidden="true" />
+                  Paket Data Orbit
+                </TabsTrigger>
+                <TabsTrigger value="recurring">
+                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                  Layanan Berkala
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-        {/* Right Side: Receipt Preview */}
-        <div className="xl:col-span-4 flex flex-col items-center xl:items-end">
-          <div className="w-full max-w-[380px] print:max-w-full">
-            <div className="bg-slate-100 rounded-3xl p-6 border border-slate-200 shadow-sm print:bg-white print:p-0 print:border-none print:shadow-none mb-6 no-print">
-              <Button 
-                onClick={handleDownload} 
-                disabled={!selectedTrx || downloading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-6 font-bold shadow-lg shadow-blue-600/20"
-              >
-                {downloading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Download className="w-5 h-5 mr-2" />}
-                Download Struk
-              </Button>
-            </div>
+            <Card className="overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    placeholder="Cari nama stasiun atau ID Pelanggan..."
+                    className="pl-10"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      listPagination.setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="w-full md:w-56">
+                  <Select
+                    value={monthFilter}
+                    onValueChange={(val) => {
+                      setMonthFilter(val);
+                      listPagination.setPage(1);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Pilih Bulan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Semua Bulan</SelectItem>
+                      {availableMonths.map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {formatMonthLabel(m)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <CardContent className="p-0">
+                <div className="max-h-[600px] overflow-auto relative">
+                  <Table>
+                    <TableHeader className="sticky top-0 z-10">
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="pl-6">Tanggal</TableHead>
+                        <TableHead>Stasiun</TableHead>
+                        <TableHead>
+                          {activeTab === "pln" ? "ID Pelanggan" : "No HP Orbit"}
+                        </TableHead>
+                        <TableHead className="text-right pr-6">Nominal</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredData.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="p-0">
+                            <EmptyState
+                              icon={Receipt}
+                              title="Data struk tidak ditemukan"
+                              description="Sesuaikan filter bulan atau pencarian stasiun."
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        listPagination.paginatedItems.map((trx) => (
+                          <TableRow
+                            key={trx.ref_id}
+                            className={cn(
+                              "cursor-pointer",
+                              selectedTrx?.ref_id === trx.ref_id && "bg-blue-50/70"
+                            )}
+                            onClick={() => setSelectedTrx(trx)}
+                          >
+                            <TableCell className="pl-6">
+                              <p className="font-medium text-slate-900 tabular-nums">
+                                {new Date(trx.created_at).toLocaleDateString("id-ID", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </p>
+                              <p className="text-xs text-slate-500 tabular-nums">
+                                {new Date(trx.created_at).toLocaleTimeString("id-ID", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}{" "}
+                                WIB
+                              </p>
+                            </TableCell>
+                            <TableCell className="font-semibold text-slate-900">
+                              {trx.nama_stasiun}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-slate-700">
+                              {trx.meter_number || trx.phone_number || "-"}
+                            </TableCell>
+                            <TableCell className="text-right pr-6 font-semibold text-emerald-700 tabular-nums">
+                              Rp {trx.price.toLocaleString("id-ID")}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                <TablePagination
+                  currentPage={listPagination.currentPage}
+                  totalPages={listPagination.totalPages}
+                  totalItems={listPagination.totalItems}
+                  pageSize={listPagination.pageSize}
+                  onPageChange={listPagination.setPage}
+                  onPageSizeChange={listPagination.setPageSize}
+                  itemLabel="struk"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Right Side: Receipt Preview */}
+          <div className="xl:col-span-4 flex flex-col items-center xl:items-end">
+            <div className="w-full max-w-[380px] print:max-w-full space-y-4">
+              <Card className="no-print">
+                <CardContent className="p-4">
+                  <Button
+                    onClick={handleDownload}
+                    disabled={!selectedTrx || downloading}
+                    className="w-full"
+                  >
+                    {downloading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    Download Struk (PNG)
+                  </Button>
+                </CardContent>
+              </Card>
 
             {selectedTrx ? (
               <div ref={receiptRef} className="bg-white p-6 shadow-sm border border-slate-200 print:w-full print:shadow-none print:border-none font-mono text-[13px] leading-relaxed text-slate-900 print:text-black">
@@ -777,83 +1070,102 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
                 </div>
               </div>
             ) : (
-              <div className="bg-white p-6 shadow-sm border border-slate-200 text-center text-slate-400 py-20 font-bold no-print rounded-3xl">
-                Pilih transaksi dari tabel untuk melihat struk
-              </div>
+              <Card className="no-print">
+                <CardContent className="p-0">
+                  <EmptyState
+                    icon={Receipt}
+                    title="Belum ada struk dipilih"
+                    description="Klik salah satu baris transaksi di tabel untuk menampilkan pratinjau struk."
+                  />
+                </CardContent>
+              </Card>
             )}
 
             {selectedTrx && (
-              <div className="mt-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm no-print space-y-4">
-                <h4 className="font-extrabold text-sm text-slate-700 flex items-center gap-2">
-                  <Edit3 className="h-4 w-4 text-blue-500" />
-                  Keterangan Stasiun / Asset
-                </h4>
-                <div className="space-y-3">
-                  <Input 
-                    type="text" 
-                    placeholder="Masukkan keterangan stasiun..." 
+              <Card className="no-print">
+                <CardContent className="p-4 space-y-3">
+                  <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                    <Edit3 className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                    Keterangan Stasiun / Asset
+                  </h4>
+                  <Input
+                    type="text"
+                    placeholder="Masukkan keterangan stasiun..."
                     value={keteranganInput}
                     onChange={(e) => setKeteranganInput(e.target.value)}
-                    className="h-12 rounded-xl font-medium border-slate-200 focus-visible:ring-blue-500/10 focus-visible:ring-4"
                   />
-                  <Button 
-                    onClick={handleUpdateKeterangan} 
+                  <Button
+                    onClick={handleUpdateKeterangan}
                     disabled={updatingKeterangan}
-                    className="w-full bg-slate-800 hover:bg-slate-900 text-white rounded-xl py-4 font-bold transition-all active:scale-95 flex items-center justify-center gap-2"
+                    variant="secondary"
+                    className="w-full"
                   >
-                    {updatingKeterangan ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                    {updatingKeterangan && (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    )}
                     Simpan Keterangan
                   </Button>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             )}
           </div>
         </div>
       </div>
+    )}
 
       {/* Review Dialog */}
       <Dialog open={isReviewOpen} onOpenChange={setIsReviewOpen}>
-        <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
-          <DialogHeader className="border-b border-slate-100 pb-4">
-            <DialogTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
-              <Printer className="h-6 w-6 text-blue-500" />
-              Review Keterangan & Cetak
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="border-b border-slate-100 px-6 py-4">
+            <DialogTitle className="flex items-center gap-2">
+              <Printer className="h-4 w-4 text-blue-600" aria-hidden="true" />
+              Review Keterangan &amp; Cetak
             </DialogTitle>
-            <p className="text-sm text-slate-500 font-medium">
-              Review dan lengkapi keterangan stasiun untuk periode ini sebelum melanjutkan cetak.
-            </p>
+            <DialogDescription>
+              Periksa dan lengkapi keterangan stasiun untuk periode ini sebelum mencetak.
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
-            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
               <Table>
-                <TableHeader className="bg-slate-50">
-                  <TableRow>
-                    <TableHead className="w-[80px] font-black uppercase text-[10px] text-slate-400 py-3 pl-6">No</TableHead>
-                    <TableHead className="w-[180px] font-black uppercase text-[10px] text-slate-400">ID Stasiun</TableHead>
-                    <TableHead className="w-[180px] font-black uppercase text-[10px] text-slate-400">Status Transaksi</TableHead>
-                    <TableHead className="font-black uppercase text-[10px] text-slate-400 pr-6">Keterangan / Notes</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-16 pl-4">No</TableHead>
+                    <TableHead className="w-44">ID Stasiun</TableHead>
+                    <TableHead className="w-48">Status Transaksi</TableHead>
+                    <TableHead className="pr-4">Keterangan / Notes</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredData.map((trx, idx) => {
+                  {reviewPagination.paginatedItems.map((trx, idx) => {
                     const isPlaceholder = trx.ref_id.startsWith("placeholder-");
                     return (
-                      <TableRow key={trx.ref_id} className="hover:bg-slate-50/50">
-                        <TableCell className="font-bold text-slate-500 py-3 pl-6">{idx + 1}</TableCell>
-                        <TableCell className="font-extrabold text-slate-800">{trx.nama_stasiun}</TableCell>
+                      <TableRow key={trx.ref_id}>
+                        <TableCell className="pl-4 text-slate-500 tabular-nums">
+                          {reviewPagination.startIndex + idx + 1}
+                        </TableCell>
+                        <TableCell className="font-semibold text-slate-900">
+                          {trx.nama_stasiun}
+                        </TableCell>
                         <TableCell>
                           {isPlaceholder ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <Badge
+                              variant="outline"
+                              className="bg-amber-50 text-amber-800 border-amber-200"
+                            >
                               Tidak Ada Transaksi
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              Ada Transaksi (Rp {trx.price.toLocaleString("id-ID")})
-                            </span>
+                            <Badge
+                              variant="outline"
+                              className="bg-emerald-50 text-emerald-700 border-emerald-200 tabular-nums"
+                            >
+                              Ada (Rp {trx.price.toLocaleString("id-ID")})
+                            </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="pr-6">
+                        <TableCell className="pr-4">
                           <Input
                             type="text"
                             placeholder="Input keterangan..."
@@ -864,7 +1176,7 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
                                 [trx.asset_id]: e.target.value,
                               }))
                             }
-                            className="h-10 rounded-xl border-slate-200 focus-visible:ring-blue-500/10 focus-visible:ring-4 font-medium"
+                            className="h-9"
                           />
                         </TableCell>
                       </TableRow>
@@ -872,55 +1184,79 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
                   })}
                 </TableBody>
               </Table>
+              <TablePagination
+                compact
+                currentPage={reviewPagination.currentPage}
+                totalPages={reviewPagination.totalPages}
+                totalItems={reviewPagination.totalItems}
+                pageSize={reviewPagination.pageSize}
+                onPageChange={reviewPagination.setPage}
+                onPageSizeChange={reviewPagination.setPageSize}
+                itemLabel="stasiun"
+              />
             </div>
           </div>
 
-          <DialogFooter className="border-t border-slate-100 pt-4 flex gap-3">
+          <DialogFooter className="border-t border-slate-100 bg-slate-50 px-6 py-4">
             <Button
               variant="outline"
               onClick={() => setIsReviewOpen(false)}
-              className="rounded-xl px-6 h-12 font-bold text-slate-500 border-slate-200 hover:bg-slate-50"
             >
               Batal
             </Button>
             <Button
               onClick={handleSaveAndPrint}
               disabled={savingNotes}
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-8 h-12 font-bold shadow-lg shadow-blue-600/20 flex items-center gap-2"
             >
               {savingNotes ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Menyimpan...
-                </>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <>
-                  <Printer className="h-4 w-4" />
-                  Simpan & Cetak
-                </>
+                <Printer className="h-4 w-4" aria-hidden="true" />
               )}
+              {savingNotes
+                ? "Menyimpan..."
+                : pendingPrintType === "table"
+                ? "Simpan & Preview A4"
+                : "Simpan & Cetak"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Live A4 Portrait Preview & Edit Modal */}
+      <PrintPreviewEditDialog
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        mode={previewMode}
+        summaryDraft={editedSummaryDraft}
+        onSummaryDraftChange={setEditedSummaryDraft}
+        recapDraft={editedRecapDraft}
+        onRecapDraftChange={setEditedRecapDraft}
+        onReset={handleResetPreviewDraft}
+        onPrint={handleExecutePreviewPrint}
+        formatRupiah={formatRupiah}
+      />
+
       {/* ====== PRINT-ONLY: Full Report Layout ====== */}
+      {activeTab !== "recurring" && (
       <div className={cn(
         "print-report-container",
         printMode === "table" && "print-mode-table",
-        printMode === "receipts" && "print-mode-receipts"
+        printMode === "receipts" && "print-mode-receipts",
+        printMode === "recap" && "print-mode-recap"
       )}>
         <ReportSummaryTable
           filteredData={filteredData}
-          activeTab={activeTab}
+          activeTab={klhkTab}
           reportMonthLabel={reportMonthLabel}
           formatRupiah={formatRupiah}
           computeReceiptDetails={computeReceiptDetails}
+          editedDraft={editedSummaryDraft}
         />
 
         <ReceiptGrid
           filteredData={filteredData}
-          activeTab={activeTab}
+          activeTab={klhkTab}
           reportMonthLabel={reportMonthLabel}
           formatRupiah={formatRupiah}
           computeReceiptDetails={computeReceiptDetails}
@@ -933,7 +1269,24 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
             return voucherName;
           }}
         />
+
+        {recapPrintState && (
+          <MonthlyRecapPrint
+            recapData={recapPrintState.recapData}
+            startMonthLabel={recapPrintState.startMonthLabel}
+            endMonthLabel={recapPrintState.endMonthLabel}
+            periodSubtitle={recapPrintState.periodSubtitle}
+            categoryLabel={recapPrintState.categoryLabel}
+            priceBasisLabel={recapPrintState.priceBasisLabel}
+            grandTotalStations={recapPrintState.grandTotalStations}
+            grandTotalTrx={recapPrintState.grandTotalTrx}
+            grandTotalPrice={recapPrintState.grandTotalPrice}
+            formatRupiah={formatRupiah}
+            editedDraft={editedRecapDraft}
+          />
+        )}
       </div>
+      )}
       
       {/* Print Styles */}
       <style dangerouslySetInnerHTML={{ __html: `
@@ -942,24 +1295,19 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
           display: none;
         }
 
-        /* Page settings outside @media print for Chromium named page support */
+        /* Page settings outside @media print for Chromium support */
         @page {
           size: A4 portrait;
           margin: 10mm 10mm;
         }
 
-        @page landscape-sheet {
-          size: A4 landscape;
-          margin: 10mm 10mm;
-        }
-
-        .report-summary-page {
-          page: landscape-sheet;
-        }
-
         @media print {
-          /* Reset Next.js layout wrappers to allow chromium named page sizes (landscape/portrait mix) */
-          html, body, main, main > div, div.flex, div.flex-1 {
+          :root {
+            --background: #ffffff !important;
+          }
+
+          /* Reset Next.js layout wrappers and force pure white page background */
+          html, body, main, main > div {
             height: auto !important;
             min-height: 0 !important;
             max-height: none !important;
@@ -967,47 +1315,80 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
             position: static !important;
             display: block !important;
             width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: none !important;
+            animation: none !important;
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            background-image: none !important;
+            box-shadow: none !important;
           }
 
-          /* Hide everything on screen by default */
-          body * {
-            visibility: hidden;
-          }
-
-          /* Hide the screen-only UI */
-          .no-print {
+          /* Hide sidebar, header, screen-only UI, and any dialog/overlay portals */
+          aside,
+          header,
+          .no-print,
+          div.no-print,
+          div.flex.no-print,
+          [role="dialog"],
+          [data-radix-portal],
+          [data-slot="dialog-overlay"],
+          [data-slot="dialog-content"] {
             display: none !important;
           }
 
-          /* Show the report container */
-          .print-report-container,
-          .print-report-container * {
-            visibility: visible !important;
-            display: revert;
-          }
-
+          /* Show ONLY the report container cleanly in normal flow (no ghost height from hidden screen UI) */
           .print-report-container {
             display: block !important;
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            margin: 0;
-            padding: 0;
+            position: static !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            background-color: #ffffff !important;
           }
 
           .report-summary-page {
             page-break-after: always;
             break-after: page;
+            width: 100% !important;
+            box-sizing: border-box;
+            background: #ffffff !important;
+            background-color: #ffffff !important;
           }
 
-          /* Hide receipts when printMode is table */
-          .print-mode-table .report-receipts-page {
+          .report-summary-page .report-summary-table,
+          .report-summary-page .report-summary-table tr,
+          .report-summary-page .report-summary-table th,
+          .report-summary-page .report-summary-table td {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+          }
+
+          /* Keep single-page table & recap modes strictly on 1 A4 portrait sheet */
+          .print-mode-table .report-summary-page,
+          .print-mode-recap .report-recap-page {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+
+          /* Hide receipts and recap when printMode is table */
+          .print-mode-table .report-receipts-page,
+          .print-mode-table .report-recap-page {
             display: none !important;
           }
 
-          /* Hide table when printMode is receipts */
-          .print-mode-receipts .report-summary-page {
+          /* Hide table and recap when printMode is receipts */
+          .print-mode-receipts .report-summary-page,
+          .print-mode-receipts .report-recap-page {
+            display: none !important;
+          }
+
+          /* Hide table and receipts when printMode is recap */
+          .print-mode-recap .report-summary-page,
+          .print-mode-recap .report-receipts-page {
             display: none !important;
           }
 
@@ -1021,6 +1402,19 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
           .report-page:last-child {
             page-break-after: auto;
             break-after: auto;
+          }
+
+          .report-recap-page {
+            width: 100% !important;
+            box-sizing: border-box;
+          }
+
+          .report-recap-header-img {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            display: block !important;
+            margin: 0 !important;
           }
 
           /* Page header shown at top of every receipt page */
@@ -1062,6 +1456,78 @@ export function StrukClient({ dataPln, dataOrbit, assetsPln, assetsOrbit }: Stru
             border-top: 2px solid #334155;
             font-size: 11px;
             padding: 8px;
+          }
+
+          /* Portrait 1-page A4 compact table layout for ReportSummaryTable */
+          .report-summary-portrait-table {
+            table-layout: fixed;
+            width: 100%;
+          }
+
+          .report-summary-portrait-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+
+          .report-summary-portrait-table th {
+            font-size: 8px;
+            padding: 4px 5px;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+          }
+
+          .report-summary-portrait-table td {
+            font-size: 8.5px;
+            line-height: 1.25;
+            padding: 3.5px 5px;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+          }
+
+          .report-summary-portrait-table tfoot td {
+            font-size: 9.5px;
+            padding: 5px 5px;
+          }
+
+          .summary-density-compact .report-summary-header {
+            margin-bottom: 8px !important;
+          }
+
+          .summary-density-compact .report-summary-portrait-table th {
+            font-size: 7.5px;
+            padding: 3px 4px;
+          }
+
+          .summary-density-compact .report-summary-portrait-table td {
+            font-size: 7.8px;
+            line-height: 1.18;
+            padding: 2.5px 4px;
+          }
+
+          .summary-density-compact .report-summary-portrait-table tfoot td {
+            font-size: 8.5px;
+            padding: 4px 4px;
+          }
+
+          .summary-density-ultra .report-summary-header {
+            margin-bottom: 6px !important;
+          }
+
+          .summary-density-ultra .report-summary-portrait-table th {
+            font-size: 7px;
+            padding: 2px 3px;
+          }
+
+          .summary-density-ultra .report-summary-portrait-table td {
+            font-size: 7px;
+            line-height: 1.12;
+            padding: 1.8px 3px;
+          }
+
+          .summary-density-ultra .report-summary-portrait-table tfoot td {
+            font-size: 8px;
+            padding: 3px 3px;
           }
 
           /* Receipt grid — base: 3 columns */

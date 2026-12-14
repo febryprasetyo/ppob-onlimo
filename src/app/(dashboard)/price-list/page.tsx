@@ -1,28 +1,42 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, RefreshCw, AlertCircle, Database, X } from "lucide-react";
+import { Search, RefreshCw, AlertCircle, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TablePagination, usePagination } from "@/components/ui/table-pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { getPriceList, syncPriceList } from "@/services/digiflazz";
 
-export default function PriceListPage() {
+function PriceListContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  
+  const { toast } = useToast();
+
   const initialCategory = searchParams.get("category");
 
   const [prices, setPrices] = useState<any[]>([]);
@@ -30,15 +44,16 @@ export default function PriceListPage() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  
-  // States for Filtering
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory);
+
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    initialCategory
+  );
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
 
   const updateCategory = (cat: string | null) => {
     setSelectedCategory(cat);
-    setSelectedBrand(null); // Reset brand when category changes
-    
+    setSelectedBrand(null);
+
     const params = new URLSearchParams(searchParams.toString());
     if (cat) {
       params.set("category", cat);
@@ -55,7 +70,7 @@ export default function PriceListPage() {
     if (json.success) {
       setPrices(json.data);
     } else {
-      setError(json.message || "Gagal memuat daftar harga");
+      setError(json.message || "Gagal memuat daftar harga.");
       setPrices([]);
     }
     setLoading(false);
@@ -67,24 +82,44 @@ export default function PriceListPage() {
     const json = await syncPriceList();
     if (json.success) {
       await fetchPrices();
-      alert(json.message || "Data berhasil diperbarui");
+      toast({
+        title: "Sinkronisasi Berhasil",
+        description: json.message || "Daftar harga berhasil diperbarui.",
+        variant: "success",
+      });
     } else {
-      setError(json.message || "Gagal memperbarui data dari Digiflazz");
+      setError(json.message || "Gagal memperbarui data dari Digiflazz.");
+      toast({
+        title: "Sinkronisasi Gagal",
+        description: json.message || "Gagal memperbarui data dari Digiflazz.",
+        variant: "error",
+      });
     }
     setSyncing(false);
   };
 
   useEffect(() => {
-    fetchPrices();
+    let active = true;
+    getPriceList().then((json) => {
+      if (!active) return;
+      if (json.success) {
+        setPrices(json.data);
+      } else {
+        setError(json.message || "Gagal memuat daftar harga.");
+        setPrices([]);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Extract Categories uniquely
   const categories = useMemo(() => {
     const list = Array.from(new Set(prices.map((p) => p.category)));
     return list.sort();
   }, [prices]);
 
-  // Extract Brands based on selected category
   const brands = useMemo(() => {
     if (!selectedCategory) return [];
     const list = Array.from(
@@ -99,14 +134,24 @@ export default function PriceListPage() {
 
   const filteredPrices = useMemo(() => {
     return prices.filter((p) => {
-      const matchSearch = (p.product_name?.toLowerCase().includes(search.toLowerCase()) || "") ||
-                         (p.buyer_sku_code?.toLowerCase().includes(search.toLowerCase()) || "");
-      const matchCategory = selectedCategory ? p.category === selectedCategory : true;
+      const matchSearch =
+        (p.product_name?.toLowerCase().includes(search.toLowerCase()) || "") ||
+        (p.buyer_sku_code?.toLowerCase().includes(search.toLowerCase()) || "");
+      const matchCategory = selectedCategory
+        ? p.category === selectedCategory
+        : true;
       const matchBrand = selectedBrand ? p.brand === selectedBrand : true;
-      
+
       return matchSearch && matchCategory && matchBrand;
     });
   }, [prices, search, selectedCategory, selectedBrand]);
+
+  const pagination = usePagination(filteredPrices, 20);
+
+  const handleCategoryChange = (cat: string | null) => {
+    updateCategory(cat);
+    pagination.setPage(1);
+  };
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -119,241 +164,237 @@ export default function PriceListPage() {
   const clearFilters = () => {
     updateCategory(null);
     setSearch("");
+    pagination.setPage(1);
   };
 
   return (
-    <div className="space-y-8 animate-slide-in-bottom pb-20">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 flex items-center gap-4">
-            <div className="p-3 premium-gradient rounded-2xl shadow-xl shadow-blue-500/20">
-              <Database className="h-8 w-8 text-white" />
-            </div>
-            <span className="text-gradient">Daftar Harga Produk</span>
-          </h1>
-          <p className="text-slate-500 mt-3 font-bold text-sm uppercase tracking-widest pl-1 border-l-4 border-blue-500 ml-1">
-            Product Database • Digiflazz Realtime Rates
-          </p>
-        </div>
-        
-        <Button 
-          variant="default" 
-          onClick={handleUpdateData} 
-          disabled={syncing || loading}
-          className="premium-gradient hover:opacity-95 text-white shadow-xl shadow-blue-500/20 transition-all active:scale-95 h-16 rounded-2xl px-10 font-black uppercase text-xs tracking-widest flex gap-3"
-        >
-          <RefreshCw className={cn("h-5 w-5", syncing && "animate-spin")} />
-          {syncing ? "SINKRONISASI..." : "Update dari Digiflazz"}
-        </Button>
-      </div>
-
-      {/* Modern Filtering Interface */}
-      <div className="bg-white/50 backdrop-blur-md rounded-[2.5rem] shadow-2xl shadow-slate-200/50 border border-white p-2 space-y-2">
-        {/* Search Input Filter */}
-        <div className="relative group p-2">
-          <Input
-            placeholder="Cari produk atau SKU..."
-            className="pl-14 h-16 bg-white border-slate-100 shadow-sm focus-visible:ring-4 focus-visible:ring-blue-500/5 text-lg rounded-[1.8rem] transition-all font-bold placeholder:text-slate-400"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <Search className="absolute left-8 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-300 group-focus-within:text-blue-500 transition-colors" />
-        </div>
-
-        {/* Category Tabs */}
-        {/* Category Selection - Dropdown for better accessibility */}
-        <div className="p-2">
-            <Select 
-              value={selectedCategory || "all"} 
-              onValueChange={(val) => updateCategory(val === "all" ? null : val)}
-            >
-              <SelectTrigger className="h-16 rounded-[1.8rem] bg-white border-slate-100 shadow-sm px-6 font-bold text-slate-600 focus:ring-4 focus:ring-blue-500/5 text-lg">
-                <div className="flex items-center gap-3">
-                  <Database className="h-5 w-5 text-blue-500" />
-                  <SelectValue placeholder="Pilih Kategori Produk..." />
-                </div>
-              </SelectTrigger>
-              <SelectContent className="max-h-[400px] rounded-2xl border-none shadow-2xl p-2 bg-white">
-                <SelectItem value="all" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3 pl-4">
-                  Semua Kategori
-                </SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat} className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3 pl-4">
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-        </div>
-
-        {/* Brand Horizontal Tags (Visible if Category Selected) */}
-        {selectedCategory && (
-          <div className="flex flex-wrap items-center gap-2 p-4 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
-            {brands.map((brand) => (
-              <button
-                key={brand}
-                onClick={() => setSelectedBrand(selectedBrand === brand ? null : brand)}
-                className={cn(
-                  "px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border",
-                  selectedBrand === brand
-                    ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-500/20 scale-105"
-                    : "bg-white text-slate-400 border-slate-100 hover:bg-blue-50 hover:text-blue-600"
-                )}
-              >
-                {brand}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Filter Stats & Reset */}
-      {(selectedCategory || selectedBrand || search) && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Filters:</span>
-            {selectedCategory && (
-              <Badge variant="secondary" className="bg-blue-600 text-white border-none font-black uppercase text-[9px] tracking-widest px-3 py-1 rounded-lg">
-                {selectedCategory}
-              </Badge>
-            )}
-            {selectedBrand && (
-              <Badge variant="secondary" className="bg-indigo-600 text-white border-none font-black uppercase text-[9px] tracking-widest px-3 py-1 rounded-lg">
-                {selectedBrand}
-              </Badge>
-            )}
-            {search && (
-              <Badge variant="secondary" className="bg-slate-900 text-white border-none font-black uppercase text-[9px] tracking-widest px-3 py-1 rounded-lg">
-                "{search}"
-              </Badge>
-            )}
-          </div>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={clearFilters}
-            className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 font-black uppercase text-[10px] tracking-widest flex items-center gap-2 h-10 px-4 rounded-xl transition-all"
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Daftar Harga Produk"
+        description="Katalog produk dan tarif modal (HPP) terbaru dari Digiflazz."
+        badge={
+          <Badge variant="secondary" className="tabular-nums">
+            {filteredPrices.length} Produk
+          </Badge>
+        }
+        actions={
+          <Button
+            onClick={handleUpdateData}
+            disabled={syncing || loading}
           >
-            <X className="h-4 w-4" />
-            Hapus Filter
+            <RefreshCw
+              className={cn("h-4 w-4", syncing && "animate-spin")}
+              aria-hidden="true"
+            />
+            {syncing ? "Menyinkronkan..." : "Update dari Digiflazz"}
           </Button>
-        </div>
-      )}
+        }
+      />
 
-      {/* Error / Alert Section */}
-      {error && (
-        <div className="p-6 rounded-[2rem] bg-amber-50 text-amber-900 border border-amber-100 flex items-center gap-4 shadow-xl shadow-amber-900/5 animate-in zoom-in-95 duration-300">
-          <div className="p-3 bg-white rounded-2xl shadow-sm">
-            <AlertCircle className="h-6 w-6 text-amber-500" />
+      {/* Filter Bar */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col md:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
+              <Input
+                placeholder="Cari nama produk atau kode SKU..."
+                className="pl-10"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  pagination.setPage(1);
+                }}
+              />
+            </div>
+
+            <div className="w-full md:w-64">
+              <Select
+                value={selectedCategory || "all"}
+                onValueChange={(val) =>
+                  handleCategoryChange(val === "all" ? null : val)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Pilih Kategori Produk" />
+                </SelectTrigger>
+                <SelectContent className="max-h-80">
+                  <SelectItem value="all">Semua Kategori</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {(selectedCategory || selectedBrand || search) && (
+              <Button
+                variant="outline"
+                onClick={clearFilters}
+                className="shrink-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Reset
+              </Button>
+            )}
           </div>
-          <p className="text-sm font-black uppercase tracking-tight">{error}</p>
+
+          {selectedCategory && brands.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-xs font-medium text-slate-500 mr-1">
+                Brand:
+              </span>
+              {brands.map((brand) => (
+                <button
+                  key={brand}
+                  type="button"
+                  onClick={() => {
+                    setSelectedBrand(selectedBrand === brand ? null : brand);
+                    pagination.setPage(1);
+                  }}
+                  className={cn(
+                    "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                    selectedBrand === brand
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  )}
+                >
+                  {brand}
+                </button>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Data Table Section */}
-      <Card className="border-none shadow-2xl shadow-slate-200/60 overflow-hidden rounded-[2.5rem] bg-white group">
+      {/* Data Table */}
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
-          <div className="overflow-x-auto no-scrollbar overflow-y-auto max-h-[700px]">
+          <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-slate-50/80 sticky top-0 z-20 backdrop-blur-md border-b border-slate-100">
-                <TableRow>
-                  <TableHead className="py-8 pl-10 font-black uppercase tracking-widest text-[10px] text-slate-400">Informasi Produk</TableHead>
-                  <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Brand Provider</TableHead>
-                  <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400 text-center">SKU Identity</TableHead>
-                  <TableHead className="text-right pr-10 font-black uppercase tracking-widest text-[10px] text-slate-400">Harga (HPP)</TableHead>
-                  <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400 text-center">Status</TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-6">Informasi Produk</TableHead>
+                  <TableHead>Brand</TableHead>
+                  <TableHead>Kode SKU</TableHead>
+                  <TableHead className="text-right">Harga (HPP)</TableHead>
+                  <TableHead className="text-center pr-6">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && !syncing ? (
                   Array.from({ length: 8 }).map((_, i) => (
-                    <TableRow key={i} className="border-slate-50">
-                      <TableCell colSpan={5} className="py-10 px-10">
-                        <div className="w-full h-16 bg-slate-50 rounded-3xl animate-pulse" />
+                    <TableRow key={i}>
+                      <TableCell colSpan={5} className="px-6 py-4">
+                        <Skeleton className="h-8 w-full" />
                       </TableCell>
                     </TableRow>
                   ))
                 ) : filteredPrices.length > 0 ? (
-                  filteredPrices.map((product: any, idx: number) => (
-                    <TableRow key={idx} className="group hover:bg-slate-50/50 transition-all border-slate-50">
-                      <TableCell className="py-6 pl-10">
-                        <div className="font-black text-slate-800 text-lg uppercase tracking-tight group-hover:text-blue-600 transition-colors leading-tight">{product.product_name}</div>
-                        <div className="flex items-center gap-2 mt-2">
-                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-2 py-0.5 bg-slate-100 rounded-lg">{product.category}</span>
-                          <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{product.type}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest group-hover:scale-105 transition-transform origin-left">{product.brand}</span>
-                          <span className="text-[9px] text-slate-300 font-bold uppercase mt-0.5 tracking-tighter">Official Provider</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <code className="bg-slate-100 text-slate-400 group-hover:bg-slate-900 group-hover:text-white px-4 py-2 rounded-xl text-[10px] font-black tracking-widest transition-all">
-                          {product.buyer_sku_code}
-                        </code>
-                      </TableCell>
-                      <TableCell className="text-right pr-10">
-                        <div className="flex flex-col items-end">
-                          <span className="text-xl font-black text-slate-900 tabular-nums tracking-tighter group-hover:text-blue-600 transition-colors">{formatPrice(product.price)}</span>
-                          <span className="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-1">Realtime Rate</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {product.buyer_product_status && product.seller_product_status ? (
-                          <div className="flex flex-col items-center gap-2">
-                            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm">
-                              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                              <span className="text-[9px] font-black uppercase tracking-widest">Active</span>
-                            </div>
+                  pagination.paginatedItems.map((product: any, idx: number) => {
+                    const isActive =
+                      product.buyer_product_status &&
+                      product.seller_product_status;
+                    return (
+                      <TableRow key={product.buyer_sku_code || idx}>
+                        <TableCell className="pl-6">
+                          <p className="font-semibold text-slate-900">
+                            {product.product_name}
+                          </p>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <Badge variant="secondary">{product.category}</Badge>
+                            {product.type && (
+                              <span className="text-xs text-slate-500">
+                                {product.type}
+                              </span>
+                            )}
                           </div>
-                        ) : (
-                          <div className="flex flex-col items-center gap-2 opacity-60">
-                            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-100">
-                              <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                              <span className="text-[9px] font-black uppercase tracking-widest">Offline</span>
-                            </div>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium text-slate-800">
+                            {product.brand}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <code className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-700">
+                            {product.buyer_sku_code}
+                          </code>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold text-slate-900 tabular-nums">
+                          {formatPrice(product.price)}
+                        </TableCell>
+                        <TableCell className="text-center pr-6">
+                          <StatusBadge
+                            status={isActive ? "ACTIVE" : "OFFLINE"}
+                            label={isActive ? "Aktif" : "Gangguan"}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-[500px] text-center">
-                      <div className="flex flex-col items-center justify-center gap-6 text-slate-300">
-                        <div className="p-8 rounded-[3rem] bg-slate-50">
-                          <Database className="h-20 w-20 opacity-20" />
-                        </div>
-                        <div className="space-y-2">
-                          <p className="text-2xl font-black text-slate-400 uppercase tracking-tighter">Data Tidak Ditemukan</p>
-                          <p className="text-sm font-bold text-slate-400 uppercase tracking-widest opacity-60">Coba sesuaikan filter pencarian Anda</p>
-                        </div>
-                        <Button variant="outline" onClick={clearFilters} className="h-14 px-8 rounded-2xl border-slate-100 font-black uppercase text-[10px] tracking-widest transition-all hover:bg-slate-50">Reset Filter</Button>
-                      </div>
+                    <TableCell colSpan={5} className="p-0">
+                      <EmptyState
+                        icon={Tag}
+                        title="Produk tidak ditemukan"
+                        description="Tidak ada produk yang cocok dengan filter pencarian saat ini."
+                        action={
+                          <Button variant="outline" onClick={clearFilters}>
+                            Reset Filter
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
+          {!(loading && !syncing) && (
+            <TablePagination
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              pageSizeOptions={[20, 50, 100]}
+              itemLabel="produk"
+            />
+          )}
         </CardContent>
       </Card>
-      
-      {/* Footer Info */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] text-slate-300 font-black uppercase tracking-[0.4em] px-8">
-        <div className="flex items-center gap-4">
-          <span className="text-slate-400">Total Produk Aktif: {filteredPrices.length}</span>
-          <div className="h-4 w-[1px] bg-slate-100" />
-          <span>Last Sync: {new Date().toLocaleTimeString()}</span>
-        </div>
-        <span className="flex items-center gap-3">
-          Onlimo Core v1.0.4
-          <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]" />
-        </span>
-      </div>
     </div>
+  );
+}
+
+export default function PriceListPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-96 w-full rounded-xl" />
+        </div>
+      }
+    >
+      <PriceListContent />
+    </Suspense>
   );
 }

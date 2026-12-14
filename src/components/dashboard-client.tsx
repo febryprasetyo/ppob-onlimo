@@ -1,10 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Menu } from "lucide-react";
 import { NavSidebar } from "@/components/nav-sidebar";
-import { Menu, Bell, Search, User } from "lucide-react";
+import { CommandSearch } from "@/components/layout/command-search";
+import { NotificationBell } from "@/components/layout/notification-bell";
+import { ToastProvider } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+const ROUTE_LABELS: Array<{ prefix: string; title: string }> = [
+  { prefix: "/assets", title: "Manajemen Aset" },
+  { prefix: "/recurring", title: "Layanan Berkala" },
+  { prefix: "/check-pln", title: "Validasi ID PLN" },
+  { prefix: "/price-list", title: "Daftar Harga Produk" },
+  { prefix: "/finance/invoice", title: "Detail Invoice" },
+  { prefix: "/finance", title: "Modul Keuangan" },
+  { prefix: "/topup", title: "Topup Merchant" },
+  { prefix: "/struk", title: "Struk Transaksi" },
+  { prefix: "/wa-blast", title: "WhatsApp Blast" },
+  { prefix: "/history", title: "Riwayat Transaksi" },
+  { prefix: "/users", title: "User Management" },
+];
 
 export function DashboardClient({
   children,
@@ -14,102 +32,101 @@ export function DashboardClient({
   session: { username: string; role: string };
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const pathname = usePathname();
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const currentSectionTitle =
+    pathname === "/"
+      ? "Dashboard Operasional"
+      : ROUTE_LABELS.find(
+          (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`)
+        )?.title || "PPOB ONLIMO";
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-72 h-screen sticky top-0 border-r border-slate-200">
-        <NavSidebar username={session.username} role={session.role} />
-      </aside>
+    <ToastProvider>
+      <div className="flex min-h-screen bg-[#f8fafc] print:block print:min-h-0 print:bg-white">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 border-r border-slate-200 shrink-0 print:hidden">
+          <NavSidebar username={session.username} role={session.role} />
+        </aside>
 
-      {/* Mobile Sidebar Overlay */}
-      <div 
-        className={cn(
-          "fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 lg:hidden transition-opacity duration-300",
-          isSidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}
-        onClick={() => setIsSidebarOpen(false)}
-      />
-
-      {/* Mobile Sidebar Drawer */}
-      <aside 
-        className={cn(
-          "fixed inset-y-0 left-0 w-80 bg-slate-900 z-50 lg:hidden transition-transform duration-300 ease-in-out shadow-2xl",
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        <NavSidebar 
-          username={session.username} 
-          role={session.role} 
-          onClose={() => setIsSidebarOpen(false)} 
-        />
-      </aside>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
-        <header 
+        {/* Mobile Sidebar Overlay */}
+        <div
           className={cn(
-            "sticky top-0 z-40 flex items-center justify-between px-4 md:px-8 py-4 transition-all duration-300 no-print",
-            isScrolled ? "bg-white/80 backdrop-blur-md shadow-sm" : "bg-transparent"
+            "fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 lg:hidden transition-opacity duration-200 print:hidden",
+            isSidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+          )}
+          onClick={() => setIsSidebarOpen(false)}
+        />
+
+        {/* Mobile Sidebar Drawer */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 w-72 bg-slate-900 z-50 lg:hidden transition-transform duration-200 ease-out shadow-xl print:hidden",
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
           )}
         >
-          <div className="flex items-center gap-4">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="lg:hidden text-slate-600 hover:bg-slate-100 rounded-xl"
-              onClick={() => setIsSidebarOpen(true)}
-            >
-              <Menu className="h-6 w-6" />
-            </Button>
-            
-            <div className="hidden md:flex items-center gap-2 bg-slate-100/50 px-4 py-2 rounded-2xl w-80 group transition-all focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white border border-transparent focus-within:border-blue-100">
-              <Search className="h-4 w-4 text-slate-400 group-focus-within:text-blue-500" />
-              <input 
-                type="text" 
-                placeholder="Cari transaksi atau aset..." 
-                className="bg-transparent border-none text-sm focus:outline-none w-full text-slate-600 placeholder:text-slate-400 font-bold"
-              />
-            </div>
-          </div>
+          <NavSidebar
+            username={session.username}
+            role={session.role}
+            onClose={() => setIsSidebarOpen(false)}
+          />
+        </aside>
 
-          <div className="flex items-center gap-2 md:gap-4">
-            <Button variant="ghost" size="icon" className="text-slate-500 hover:bg-slate-100 rounded-xl relative">
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white" />
-            </Button>
-            
-            <div className="h-10 w-px bg-slate-200 mx-2 hidden md:block" />
-            
-            <div className="flex items-center gap-3 pl-2">
-              <div className="hidden md:flex flex-col items-end">
-                <span className="text-[11px] font-black text-slate-900 leading-none uppercase tracking-tighter truncate max-w-[120px]">{session.username}</span>
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">{session.role}</span>
-              </div>
-              <div className="h-10 w-10 rounded-xl premium-gradient flex items-center justify-center shadow-lg shadow-blue-500/20 text-white">
-                <User className="h-5 w-5" />
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col min-w-0 print:block print:bg-white">
+          {/* Topbar */}
+          <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur-sm px-4 lg:px-8 no-print">
+            <div className="flex items-center gap-3 min-w-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Buka menu navigasi"
+                className="lg:hidden shrink-0"
+                onClick={() => setIsSidebarOpen(true)}
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </Button>
+
+              <div className="hidden sm:flex items-center gap-2 text-sm min-w-0">
+                <span className="font-semibold text-slate-400">ONLIMO</span>
+                <span className="text-slate-300">/</span>
+                <span className="truncate font-semibold text-slate-900">
+                  {currentSectionTitle}
+                </span>
               </div>
             </div>
-          </div>
-        </header>
 
-        {/* Page Content */}
-        <main className="flex-1 p-4 md:p-8 pt-2 md:pt-4">
-          <div className="max-w-7xl mx-auto h-full animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {children}
-          </div>
-        </main>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <CommandSearch role={session.role} />
+              <NotificationBell />
+
+              <div className="hidden md:block h-6 w-px bg-slate-200 mx-1" />
+
+              <div className="hidden md:flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 uppercase">
+                  {session.username.charAt(0)}
+                </div>
+                <div className="leading-tight">
+                  <p className="text-xs font-semibold text-slate-900 max-w-[110px] truncate">
+                    {session.username}
+                  </p>
+                  <p className="text-[11px] text-slate-500 capitalize">
+                    {session.role}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Page Content */}
+          <main className="flex-1 print:p-0 print:m-0 print:bg-white">
+            <div className="max-w-[1400px] mx-auto w-full px-4 lg:px-8 py-6 print:max-w-none print:h-auto print:m-0 print:p-0">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

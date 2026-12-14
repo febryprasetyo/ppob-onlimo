@@ -1,8 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, History, Users, LogOut, Zap, Tag, CreditCard, X, Wallet, Receipt, Send } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Database,
+  Zap,
+  Tag,
+  CreditCard,
+  Wallet,
+  Receipt,
+  Send,
+  History,
+  Users,
+  LogOut,
+  X,
+  CalendarClock,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -12,107 +26,167 @@ interface NavSidebarProps {
   onClose?: () => void;
 }
 
+interface MenuItem {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+interface MenuGroup {
+  label: string;
+  items: MenuItem[];
+}
+
 export function NavSidebar({ username, role, onClose }: NavSidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    // router.refresh(); REMOVED
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.href = "/login";
+    }
   };
 
-  const menuItems = [
-    { name: "Dashboard", href: "/", icon: LayoutDashboard },
-    { name: "Manajemen Aset", href: "/assets", icon: Users },
-    { name: "Validasi ID PLN", href: "/check-pln", icon: Zap },
-    { name: "Daftar Harga", href: "/price-list", icon: Tag },
-    { name: "Keuangan", href: "/finance", icon: CreditCard },
-    { name: "Topup", href: "/topup", icon: Wallet },
-    { name: "Struk Transaksi", href: "/struk", icon: Receipt },
-    { name: "WA Blast", href: "/wa-blast", icon: Send },
-    { name: "History", href: "/history", icon: History },
+  const groups: MenuGroup[] = [
+    {
+      label: "Operasional",
+      items: [
+        { name: "Dashboard", href: "/", icon: LayoutDashboard },
+        { name: "Manajemen Aset", href: "/assets", icon: Database },
+        { name: "Layanan Berkala", href: "/recurring", icon: CalendarClock },
+        { name: "Validasi ID PLN", href: "/check-pln", icon: Zap },
+      ],
+    },
+    {
+      label: "Transaksi",
+      items: [
+        { name: "Topup Merchant", href: "/topup", icon: Wallet },
+        { name: "Daftar Harga", href: "/price-list", icon: Tag },
+        { name: "Riwayat Transaksi", href: "/history", icon: History },
+      ],
+    },
+    {
+      label: "Keuangan & Struk",
+      items: [
+        { name: "Keuangan", href: "/finance", icon: CreditCard },
+        { name: "Struk Transaksi", href: "/struk", icon: Receipt },
+      ],
+    },
+    {
+      label: "Komunikasi & Admin",
+      items: [
+        { name: "WA Blast", href: "/wa-blast", icon: Send },
+        ...(role === "admin"
+          ? [{ name: "User Management", href: "/users", icon: Users }]
+          : []),
+      ],
+    },
   ];
 
-  if (role === "admin") {
-    menuItems.push({ name: "User Management", href: "/users", icon: Users });
-  }
+  const isRouteActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
-    <div className="flex flex-col w-full h-full bg-slate-900 text-white no-print shadow-2xl overflow-hidden">
-      {/* Sidebar Header */}
-      <div className="p-8 relative">
+    <div className="flex h-full w-full flex-col bg-slate-900 text-slate-100 no-print">
+      {/* Brand Header */}
+      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5 shrink-0">
+        <Link href="/" onClick={onClose} className="flex items-center gap-3">
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white"
+            aria-hidden="true"
+          >
+            <Zap className="h-5 w-5" />
+          </div>
+          <div className="leading-tight">
+            <span className="block text-base font-bold tracking-tight text-white">
+              ONLIMO
+            </span>
+            <span className="block text-[11px] font-medium text-slate-400">
+              PPOB &amp; Operasional
+            </span>
+          </div>
+        </Link>
+
         {onClose && (
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="absolute right-4 top-4 text-slate-400 hover:text-white md:hidden"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Tutup menu navigasi"
+            className="text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
             onClick={onClose}
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </Button>
         )}
-        <div className="flex items-center gap-3 mb-2">
-          <div className="h-10 w-10 premium-gradient rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <LayoutDashboard className="h-6 w-6 text-white" />
-          </div>
-          <h2 className="text-2xl font-black bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent tracking-tight">
-            ONLIMO
-          </h2>
-        </div>
-        <p className="text-[10px] text-slate-500 uppercase tracking-[0.3em] font-black pl-1">
-          PPOB & Operations
-        </p>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-4 space-y-2 mt-4 overflow-y-auto no-scrollbar">
-        {menuItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              onClick={onClose}
-              className={cn(
-                "flex items-center gap-4 px-5 py-3.5 rounded-2xl transition-all duration-300 group relative",
-                isActive
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20 translate-x-1"
-                  : "text-slate-400 hover:bg-slate-800/50 hover:text-white"
-              )}
-            >
-              <item.icon className={cn(
-                "h-5 w-5 transition-transform duration-300 group-hover:scale-110",
-                isActive ? "text-white" : "text-slate-500 group-hover:text-blue-400"
-              )} />
-              <span className="font-bold text-sm tracking-wide">{item.name}</span>
-              {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-white rounded-r-full" />
-              )}
-            </Link>
-          );
-        })}
+      {/* Navigation Groups */}
+      <nav
+        aria-label="Navigasi utama"
+        className="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar"
+      >
+        {groups.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const active = isRouteActive(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
+                    active
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-white" : "text-slate-400"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      {/* User Info & Logout */}
-      <div className="p-6 mt-auto bg-slate-950/50 border-t border-slate-800/50">
-        <div className="flex items-center gap-4 px-2 py-4 mb-2">
-          <div className="h-12 w-12 rounded-2xl premium-gradient flex items-center justify-center text-lg font-black shadow-xl shadow-blue-900/40">
-            {username.charAt(0).toUpperCase()}
+      {/* User Footer */}
+      <div className="border-t border-slate-800 p-3 shrink-0 space-y-2">
+        <div className="flex items-center gap-3 rounded-lg bg-slate-800/60 px-3 py-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-blue-600 text-xs font-bold text-white uppercase">
+            {username.charAt(0)}
           </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-black text-white truncate uppercase tracking-tight">{username}</span>
-            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{role}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-white">
+              {username}
+            </p>
+            <p className="truncate text-xs capitalize text-slate-400">{role}</p>
           </div>
         </div>
-        
+
         <Button
+          type="button"
           variant="ghost"
-          className="w-full justify-start text-slate-500 hover:text-rose-400 hover:bg-rose-400/10 gap-4 h-12 rounded-2xl px-5 transition-all group"
+          className="w-full justify-start gap-2.5 h-9 px-3 text-sm font-medium text-slate-400 hover:bg-rose-950/60 hover:text-rose-300"
           onClick={handleLogout}
         >
-          <LogOut className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
-          <span className="font-bold text-sm">Logout System</span>
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <span>Keluar</span>
         </Button>
       </div>
     </div>

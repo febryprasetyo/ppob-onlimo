@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -12,8 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Calculator, ChevronRight, Wifi, Zap, CreditCard } from "lucide-react";
+import {
+  Loader2,
+  Calculator,
+  ChevronRight,
+  Wifi,
+  Zap,
+  CreditCard,
+  Repeat,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 interface OrbitAsset {
@@ -28,30 +38,69 @@ interface PlnAsset {
   meter_number: string;
 }
 
-export function NewInvoiceDialog({ 
-  open, 
-  onOpenChange, 
-  onSuccess 
-}: { 
-  open: boolean; 
+interface RecurringTargetItem {
+  id: number;
+  group_id: number;
+  group_name: string;
+  nama_lokasi: string;
+  customer_no: string;
+  default_sku: string;
+  product_name: string;
+  category: string | null;
+  price: number;
+  rounded_price: number;
+  invoice_description: string;
+}
+
+interface RecurringBreakdownItem {
+  id: number;
+  nama_lokasi: string;
+  group_name: string;
+  sku: string;
+  description: string;
+  price: number;
+  rounded_price: number;
+}
+
+export interface GeneratedInvoice {
+  id: string;
+  invoice_no: string;
+  period: string;
+  total_amount: number | string;
+  status: string;
+}
+
+export function NewInvoiceDialog({
+  open,
+  onOpenChange,
+  onSuccess,
+}: {
+  open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (invoice: any) => void;
+  onSuccess: (invoice: GeneratedInvoice) => void;
 }) {
+  const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [loadingAssets, setLoadingAssets] = useState(false);
   const [orbitAssets, setOrbitAssets] = useState<OrbitAsset[]>([]);
   const [selectedOrbits, setSelectedOrbits] = useState<number[]>([]);
   const [plnAssets, setPlnAssets] = useState<PlnAsset[]>([]);
   const [selectedPlns, setSelectedPlns] = useState<number[]>([]);
+  const [recurringTargets, setRecurringTargets] = useState<RecurringTargetItem[]>([]);
+  const [selectedRecurrings, setSelectedRecurrings] = useState<number[]>([]);
+  const [recurringGroupFilter, setRecurringGroupFilter] = useState<string>("ALL");
   const [uniqueCode, setUniqueCode] = useState("");
   const [summary, setSummary] = useState<{
     plnTotal: number;
     orbitTotal: number;
+    recurringTotal: number;
     adminFee: number;
+    recurringBreakdown: RecurringBreakdownItem[];
   } | null>(null);
   const [period, setPeriod] = useState({
     month: new Date().getMonth() + 1,
-    year: new Date().getFullYear()
+    year: new Date().getFullYear(),
   });
 
   useEffect(() => {
@@ -59,16 +108,61 @@ export function NewInvoiceDialog({
       setStep(1);
       setUniqueCode("");
       setSummary(null);
-      fetch("/api/finance/orbit-assets")
-        .then(res => res.json())
-        .then(data => setOrbitAssets(data));
-      fetch("/api/finance/pln-assets")
-        .then(res => res.json())
-        .then(data => setPlnAssets(data));
+      setSelectedOrbits([]);
+      setSelectedPlns([]);
+      setSelectedRecurrings([]);
+      setRecurringGroupFilter("ALL");
+      setLoadingAssets(true);
+
+      Promise.all([
+        fetch("/api/finance/orbit-assets")
+          .then((res) => res.json())
+          .then((data) => setOrbitAssets(Array.isArray(data) ? data : []))
+          .catch(() => setOrbitAssets([])),
+        fetch("/api/finance/pln-assets")
+          .then((res) => res.json())
+          .then((data) => setPlnAssets(Array.isArray(data) ? data : []))
+          .catch(() => setPlnAssets([])),
+        fetch("/api/finance/recurring-targets")
+          .then((res) => res.json())
+          .then((json) =>
+            setRecurringTargets(
+              json?.success && Array.isArray(json.data) ? json.data : []
+            )
+          )
+          .catch(() => setRecurringTargets([])),
+      ]).finally(() => setLoadingAssets(false));
     }
   }, [open]);
 
+  const recurringGroups = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of recurringTargets) {
+      if (!map.has(item.group_id)) {
+        map.set(item.group_id, item.group_name);
+      }
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [recurringTargets]);
+
+  const filteredRecurringTargets = useMemo(() => {
+    if (recurringGroupFilter === "ALL") return recurringTargets;
+    const gid = Number(recurringGroupFilter);
+    return recurringTargets.filter((t) => t.group_id === gid);
+  }, [recurringTargets, recurringGroupFilter]);
+
+  const allFilteredRecurringSelected = useMemo(() => {
+    if (filteredRecurringTargets.length === 0) return false;
+    return filteredRecurringTargets.every((t) =>
+      selectedRecurrings.includes(t.id)
+    );
+  }, [filteredRecurringTargets, selectedRecurrings]);
+
+  const totalSelectedCount =
+    selectedPlns.length + selectedOrbits.length + selectedRecurrings.length;
+
   const handleNext = async () => {
+    if (totalSelectedCount === 0) return;
     setLoading(true);
     try {
       const res = await fetch("/api/finance/calculate-total", {
@@ -76,7 +170,8 @@ export function NewInvoiceDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           selected_orbit_ids: selectedOrbits,
-          selected_pln_ids: selectedPlns
+          selected_pln_ids: selectedPlns,
+          selected_recurring_ids: selectedRecurrings,
         }),
       });
       const json = await res.json();
@@ -84,10 +179,18 @@ export function NewInvoiceDialog({
         setSummary(json.data);
         setStep(2);
       } else {
-        alert(json.error);
+        toast({
+          title: "Gagal Menghitung Total",
+          description: json.error || "Periksa pilihan aset Anda.",
+          variant: "error",
+        });
       }
-    } catch (err) {
-      alert("Gagal menghitung total.");
+    } catch {
+      toast({
+        title: "Kesalahan Koneksi",
+        description: "Gagal menghitung estimasi total.",
+        variant: "error",
+      });
     } finally {
       setLoading(false);
     }
@@ -104,7 +207,8 @@ export function NewInvoiceDialog({
           period_year: period.year,
           selected_orbit_ids: selectedOrbits,
           selected_pln_ids: selectedPlns,
-          unique_code: parseInt(uniqueCode || "0")
+          selected_recurring_ids: selectedRecurrings,
+          unique_code: parseInt(uniqueCode || "0", 10),
         }),
       });
       const data = await res.json();
@@ -112,18 +216,26 @@ export function NewInvoiceDialog({
         onSuccess(data.invoice);
         onOpenChange(false);
       } else {
-        alert(data.error);
+        toast({
+          title: "Gagal Membuat Invoice",
+          description: data.error || "Terjadi kesalahan saat menyimpan invoice.",
+          variant: "error",
+        });
       }
-    } catch (error) {
-      alert("Gagal membuat pengajuan.");
+    } catch {
+      toast({
+        title: "Kesalahan Koneksi",
+        description: "Gagal membuat pengajuan deposit.",
+        variant: "error",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const toggleOrbit = (id: number) => {
-    setSelectedOrbits(prev => 
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    setSelectedOrbits((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
   };
 
@@ -131,13 +243,13 @@ export function NewInvoiceDialog({
     if (selectedOrbits.length === orbitAssets.length) {
       setSelectedOrbits([]);
     } else {
-      setSelectedOrbits(orbitAssets.map(a => a.id));
+      setSelectedOrbits(orbitAssets.map((a) => a.id));
     }
   };
 
   const togglePln = (id: number) => {
-    setSelectedPlns(prev => 
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    setSelectedPlns((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
   };
 
@@ -145,280 +257,502 @@ export function NewInvoiceDialog({
     if (selectedPlns.length === plnAssets.length) {
       setSelectedPlns([]);
     } else {
-      setSelectedPlns(plnAssets.map(a => a.id));
+      setSelectedPlns(plnAssets.map((a) => a.id));
     }
   };
 
-  const totalAmount = (summary?.plnTotal || 0) + (summary?.orbitTotal || 0) + (summary?.adminFee || 0) + parseInt(uniqueCode || "0");
+  const toggleRecurring = (id: number) => {
+    setSelectedRecurrings((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const toggleAllFilteredRecurrings = () => {
+    const filteredIds = filteredRecurringTargets.map((t) => t.id);
+    if (allFilteredRecurringSelected) {
+      setSelectedRecurrings((prev) =>
+        prev.filter((id) => !filteredIds.includes(id))
+      );
+    } else {
+      setSelectedRecurrings((prev) =>
+        Array.from(new Set([...prev, ...filteredIds]))
+      );
+    }
+  };
+
+  const totalAmount =
+    (summary?.plnTotal || 0) +
+    (summary?.orbitTotal || 0) +
+    (summary?.recurringTotal || 0) +
+    (summary?.adminFee || 0) +
+    parseInt(uniqueCode || "0", 10);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-[2rem] border-none shadow-2xl">
-        <DialogHeader className="p-8 pb-4 bg-white border-b border-slate-50">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-blue-600 rounded-2xl shadow-lg shadow-blue-500/20">
-              <Calculator className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <DialogTitle className="text-2xl font-black text-slate-900 tracking-tight">Buat Pengajuan Deposit</DialogTitle>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Langkah {step} dari 2</p>
-            </div>
-          </div>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogHeader className="border-b border-slate-100 px-6 py-4">
+          <DialogTitle className="flex items-center gap-2">
+            <Calculator className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            Buat Pengajuan Deposit
+          </DialogTitle>
+          <DialogDescription>
+            Langkah {step} dari 2 —{" "}
+            {step === 1
+              ? "Pilih periode, stasiun ONLIMO, dan layanan berkala yang diajukan."
+              : "Periksa rincian anggaran dan kode unik transaksi."}
+          </DialogDescription>
         </DialogHeader>
-        
-        <div className="p-8 space-y-8 overflow-y-auto no-scrollbar bg-white">
+
+        <div className="p-6 space-y-5 overflow-y-auto bg-white">
           {step === 1 ? (
-            <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
-              {/* Period Selection */}
-              <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100 grid grid-cols-2 gap-6 shadow-inner">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] pl-1">Bulan Periode</Label>
-                  <select 
-                    className="w-full h-14 px-5 rounded-2xl border-2 border-slate-100 bg-white font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all cursor-pointer hover:border-slate-200"
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="inv-month">Bulan Periode</Label>
+                  <select
+                    id="inv-month"
+                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                     value={period.month}
-                    onChange={(e) => setPeriod({...period, month: parseInt(e.target.value)})}
+                    onChange={(e) =>
+                      setPeriod({
+                        ...period,
+                        month: parseInt(e.target.value, 10),
+                      })
+                    }
                   >
                     {[...Array(12)].map((_, i) => (
-                      <option key={i+1} value={i+1}>{new Date(2024, i).toLocaleString('id-ID', {month: 'long'})}</option>
+                      <option key={i + 1} value={i + 1}>
+                        {new Date(2024, i).toLocaleString("id-ID", {
+                          month: "long",
+                        })}
+                      </option>
                     ))}
                   </select>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] pl-1">Tahun Anggaran</Label>
-                  <Input 
-                    type="number" 
-                    className="h-14 px-5 rounded-2xl border-2 border-slate-100 bg-white font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 transition-all"
-                    value={period.year} 
-                    onChange={(e) => setPeriod({...period, year: parseInt(e.target.value)})}
+                <div className="space-y-1.5">
+                  <Label htmlFor="inv-year">Tahun Anggaran</Label>
+                  <Input
+                    id="inv-year"
+                    type="number"
+                    className="tabular-nums"
+                    value={period.year}
+                    onChange={(e) =>
+                      setPeriod({
+                        ...period,
+                        year: parseInt(e.target.value, 10),
+                      })
+                    }
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* PLN Selection */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="space-y-1">
-                      <Label className="text-base font-black text-slate-800 tracking-tight flex items-center gap-2">
-                         Pilih Aset PLN 
-                         <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-600 border-amber-100 font-black text-[9px] uppercase tracking-widest">{selectedPlns.length} terpilih</Badge>
-                      </Label>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pilih aset untuk tagihan listrik</p>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">
+                        Aset PLN
+                      </span>
+                      <Badge variant="secondary" className="tabular-nums">
+                        {selectedPlns.length}
+                      </Badge>
                     </div>
-                    <Button variant="ghost" size="sm" className="h-8 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all" onClick={toggleAllPlns}>
-                      {selectedPlns.length === plnAssets.length && plnAssets.length > 0 ? "Lepas Semua" : "Pilih Semua"}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={toggleAllPlns}
+                    >
+                      {selectedPlns.length === plnAssets.length &&
+                      plnAssets.length > 0
+                        ? "Lepas Semua"
+                        : "Pilih Semua"}
                     </Button>
                   </div>
-                  <div className="border border-slate-100 rounded-[2rem] bg-slate-50/30 overflow-hidden shadow-sm">
-                    <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto no-scrollbar">
-                      {plnAssets.length === 0 ? (
-                        <div className="p-8 text-center text-slate-300 italic flex flex-col items-center gap-2">
-                          <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
-                          <p className="text-[10px] font-black uppercase tracking-widest">Memuat database PLN...</p>
+                  <div className="rounded-xl border border-slate-200 overflow-hidden">
+                    <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                      {loadingAssets && plnAssets.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-slate-500">
+                          Memuat daftar aset PLN...
+                        </div>
+                      ) : plnAssets.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-slate-500">
+                          Belum ada aset PLN.
                         </div>
                       ) : (
-                        plnAssets.map((asset) => (
-                          <div key={asset.id} className="group flex items-center gap-4 p-4 hover:bg-white transition-all cursor-pointer" onClick={() => togglePln(asset.id)}>
-                            <div className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
-                              selectedPlns.includes(asset.id) ? "bg-amber-500 text-white shadow-lg shadow-amber-500/30" : "bg-white text-slate-300 border border-slate-200"
-                            )}>
-                               <Checkbox 
-                                 id={`pln-${asset.id}`} 
-                                 className="hidden"
-                                 checked={selectedPlns.includes(asset.id)}
+                        plnAssets.map((asset) => {
+                          const checked = selectedPlns.includes(asset.id);
+                          return (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              onClick={() => togglePln(asset.id)}
+                              className={cn(
+                                "flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50",
+                                checked && "bg-blue-50/50"
+                              )}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={() => togglePln(asset.id)}
+                                onClick={(e) => e.stopPropagation()}
                               />
-                              <Zap className="h-5 w-5" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-black text-slate-700 text-sm tracking-tight">{asset.nama_stasiun}</p>
-                              <p className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-widest mt-0.5">{asset.meter_number}</p>
-                            </div>
-                            {selectedPlns.includes(asset.id) && (
-                              <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center">
-                                <div className="w-2 h-2 rounded-full bg-amber-500" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {asset.nama_stasiun}
+                                </p>
+                                <p className="font-mono text-xs text-slate-500">
+                                  {asset.meter_number}
+                                </p>
                               </div>
-                            )}
-                          </div>
-                        ))
+                            </button>
+                          );
+                        })
                       )}
                     </div>
                   </div>
                 </div>
 
                 {/* Orbit Selection */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="space-y-1">
-                      <Label className="text-base font-black text-slate-800 tracking-tight flex items-center gap-2">
-                         Pilih Modem Orbit 
-                         <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-600 border-blue-100 font-black text-[9px] uppercase tracking-widest">{selectedOrbits.length} terpilih</Badge>
-                      </Label>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pilih aset untuk paket data</p>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">
+                        Modem Orbit
+                      </span>
+                      <Badge variant="secondary" className="tabular-nums">
+                        {selectedOrbits.length}
+                      </Badge>
                     </div>
-                    <Button variant="ghost" size="sm" className="h-8 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all" onClick={toggleAllOrbits}>
-                      {selectedOrbits.length === orbitAssets.length && orbitAssets.length > 0 ? "Lepas Semua" : "Pilih Semua"}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={toggleAllOrbits}
+                    >
+                      {selectedOrbits.length === orbitAssets.length &&
+                      orbitAssets.length > 0
+                        ? "Lepas Semua"
+                        : "Pilih Semua"}
                     </Button>
                   </div>
-                  <div className="border border-slate-100 rounded-[2rem] bg-slate-50/30 overflow-hidden shadow-sm">
-                    <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto no-scrollbar">
-                      {orbitAssets.length === 0 ? (
-                        <div className="p-8 text-center text-slate-300 italic flex flex-col items-center gap-2">
-                          <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-                          <p className="text-[10px] font-black uppercase tracking-widest">Memuat database Orbit...</p>
+                  <div className="rounded-xl border border-slate-200 overflow-hidden">
+                    <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                      {loadingAssets && orbitAssets.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-slate-500">
+                          Memuat daftar aset Orbit...
+                        </div>
+                      ) : orbitAssets.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-slate-500">
+                          Belum ada aset Orbit.
                         </div>
                       ) : (
-                        orbitAssets.map((asset) => (
-                          <div key={asset.id} className="group flex items-center gap-4 p-4 hover:bg-white transition-all cursor-pointer" onClick={() => toggleOrbit(asset.id)}>
-                            <div className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
-                              selectedOrbits.includes(asset.id) ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30" : "bg-white text-slate-300 border border-slate-200"
-                            )}>
-                               <Checkbox 
-                                 id={`orbit-${asset.id}`} 
-                                 className="hidden"
-                                 checked={selectedOrbits.includes(asset.id)}
+                        orbitAssets.map((asset) => {
+                          const checked = selectedOrbits.includes(asset.id);
+                          return (
+                            <button
+                              key={asset.id}
+                              type="button"
+                              onClick={() => toggleOrbit(asset.id)}
+                              className={cn(
+                                "flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50",
+                                checked && "bg-blue-50/50"
+                              )}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={() => toggleOrbit(asset.id)}
+                                onClick={(e) => e.stopPropagation()}
                               />
-                              <Wifi className="h-5 w-5" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-black text-slate-700 text-sm tracking-tight">{asset.nama_stasiun}</p>
-                              <p className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-widest mt-0.5">{asset.phone_number}</p>
-                            </div>
-                            {selectedOrbits.includes(asset.id) && (
-                              <div className="w-6 h-6 rounded-full bg-blue-50 flex items-center justify-center">
-                                <div className="w-2 h-2 rounded-full bg-blue-600" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {asset.nama_stasiun}
+                                </p>
+                                <p className="font-mono text-xs text-slate-500">
+                                  {asset.phone_number}
+                                </p>
                               </div>
-                            )}
-                          </div>
-                        ))
+                            </button>
+                          );
+                        })
                       )}
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Recurring Services (Non-Onlimo) Selection */}
+              <div className="space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-900">
+                      Layanan Berkala (Non-Onlimo)
+                    </span>
+                    <Badge variant="secondary" className="tabular-nums">
+                      {selectedRecurrings.length}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Filter grup layanan berkala"
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                      value={recurringGroupFilter}
+                      onChange={(e) => setRecurringGroupFilter(e.target.value)}
+                    >
+                      <option value="ALL">Semua Grup</option>
+                      {recurringGroups.map((group) => (
+                        <option key={group.id} value={String(group.id)}>
+                          {group.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={toggleAllFilteredRecurrings}
+                      disabled={filteredRecurringTargets.length === 0}
+                    >
+                      {allFilteredRecurringSelected
+                        ? "Lepas Semua"
+                        : "Pilih Semua"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                    {loadingAssets && recurringTargets.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500">
+                        Memuat daftar layanan berkala...
+                      </div>
+                    ) : filteredRecurringTargets.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500">
+                        Belum ada target layanan berkala aktif.
+                      </div>
+                    ) : (
+                      filteredRecurringTargets.map((target) => {
+                        const checked = selectedRecurrings.includes(target.id);
+                        return (
+                          <button
+                            key={target.id}
+                            type="button"
+                            onClick={() => toggleRecurring(target.id)}
+                            className={cn(
+                              "flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50",
+                              checked && "bg-emerald-50/50"
+                            )}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={() => toggleRecurring(target.id)}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {target.nama_lokasi}
+                                </p>
+                                <span className="hidden sm:inline-block truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                  {target.group_name}
+                                </span>
+                              </div>
+                              <p className="font-mono text-xs text-slate-500">
+                                {target.customer_no} &bull; {target.default_sku}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">
+                              Rp {target.rounded_price.toLocaleString("id-ID")}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           ) : (
-            <div className="space-y-8 animate-in fade-in slide-in-from-left-4 duration-500">
-               <div className="p-6 rounded-[2.5rem] border-2 border-slate-100 bg-slate-50/30 space-y-6">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] pl-2">Rincian Anggaran Diajukan</Label>
-                  
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center p-5 bg-white rounded-3xl border border-slate-100 shadow-sm group hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                          <Zap className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Tagihan PLN</p>
-                          <p className="font-black text-slate-700 tracking-tight">{selectedPlns.length} Aset</p>
-                        </div>
-                      </div>
-                      <p className="text-lg font-black text-slate-900 tabular-nums">Rp {summary?.plnTotal.toLocaleString("id-ID")}</p>
+            <div className="space-y-5">
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
+                <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center gap-2.5">
+                    <Zap className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        Total Tagihan PLN
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {selectedPlns.length} Aset
+                      </p>
                     </div>
+                  </div>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    Rp {(summary?.plnTotal || 0).toLocaleString("id-ID")}
+                  </span>
+                </div>
 
-                    <div className="flex justify-between items-center p-5 bg-white rounded-3xl border border-slate-100 shadow-sm group hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                          <Wifi className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Paket Data Orbit</p>
-                          <p className="font-black text-slate-700 tracking-tight">{selectedOrbits.length} Aset</p>
-                        </div>
-                      </div>
-                      <p className="text-lg font-black text-slate-900 tabular-nums">Rp {summary?.orbitTotal.toLocaleString("id-ID")}</p>
+                <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center gap-2.5">
+                    <Wifi className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        Total Paket Data Orbit
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {selectedOrbits.length} Aset
+                      </p>
                     </div>
+                  </div>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    Rp {(summary?.orbitTotal || 0).toLocaleString("id-ID")}
+                  </span>
+                </div>
 
-                    <div className="flex justify-between items-center p-5 bg-white rounded-3xl border border-slate-100 shadow-sm group hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                          <CreditCard className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Biaya Admin Bank</p>
-                          <p className="font-black text-slate-700 tracking-tight">VA Fee</p>
-                        </div>
+                {/* Recurring Breakdown */}
+                <div className="py-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <Repeat
+                        className="h-4 w-4 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">
+                          Layanan Berkala (Non-Onlimo)
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {summary?.recurringBreakdown?.length || 0} Layanan
+                        </p>
                       </div>
-                      <p className="text-lg font-black text-slate-900 tabular-nums">Rp {summary?.adminFee.toLocaleString("id-ID")}</p>
                     </div>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      Rp {(summary?.recurringTotal || 0).toLocaleString("id-ID")}
+                    </span>
+                  </div>
 
-                    <div className="bg-blue-600 p-6 rounded-3xl shadow-xl shadow-blue-600/20 group hover:scale-[1.02] transition-all duration-300 border-2 border-blue-500">
-                       <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-[10px] font-black uppercase text-blue-100 tracking-[0.2em]">Kode Unik Transaksi</Label>
-                            <span className="text-[9px] font-bold text-blue-200 uppercase tracking-wider bg-blue-700/50 px-2 py-1 rounded-lg">Wajib Diisi</span>
+                  {summary?.recurringBreakdown &&
+                    summary.recurringBreakdown.length > 0 && (
+                      <div className="ml-6.5 rounded-lg border border-slate-100 bg-slate-50/80 divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                        {summary.recurringBreakdown.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-slate-800">
+                                {item.description}
+                              </p>
+                              <p className="truncate text-[11px] text-slate-500">
+                                {item.group_name} &bull;{" "}
+                                <span className="font-mono">{item.sku}</span>
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-semibold text-slate-700 tabular-nums">
+                              Rp {item.rounded_price.toLocaleString("id-ID")}
+                            </span>
                           </div>
-                          <div className="relative">
-                            <div className="absolute left-5 top-1/2 -translate-y-1/2 text-blue-300 font-bold text-lg">Rp</div>
-                            <Input 
-                              type="text"
-                              inputMode="numeric"
-                              placeholder="000"
-                              className="h-16 pl-14 pr-6 rounded-2xl border-none bg-blue-700/30 text-white font-black text-2xl placeholder:text-blue-400/50 focus:ring-0 focus:bg-blue-700/50 transition-all outline-none tabular-nums"
-                              value={uniqueCode}
-                              onChange={(e) => {
-                                const val = e.target.value.replace(/\D/g, "");
-                                setUniqueCode(val);
-                              }}
-                            />
-                          </div>
-                       </div>
-                    </div>
-                  </div>
-               </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
 
-               <div className="px-6 py-4 rounded-3xl bg-slate-900 flex justify-between items-center shadow-2xl">
-                  <div>
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">Grand Total Pengajuan</p>
-                    <p className="text-3xl font-black text-emerald-400 tabular-nums tracking-tighter">Rp {totalAmount.toLocaleString("id-ID")}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Estimasi Saldo Akhir</p>
-                    <div className="flex items-center gap-2 text-white/50 text-xs font-bold font-mono">
-                      <span>{period.month}/{period.year}</span>
+                <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center gap-2.5">
+                    <CreditCard
+                      className="h-4 w-4 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        Biaya Admin Bank
+                      </p>
+                      <p className="text-xs text-slate-500">VA Fee</p>
                     </div>
                   </div>
-               </div>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    Rp {(summary?.adminFee || 0).toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="unique_code">
+                    Kode Unik Transaksi <span className="text-rose-600">*</span>
+                  </Label>
+                  <span className="text-xs font-medium text-blue-700">
+                    Wajib diisi
+                  </span>
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500">
+                    Rp
+                  </span>
+                  <Input
+                    id="unique_code"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="000"
+                    className="pl-10 font-mono font-semibold tabular-nums"
+                    value={uniqueCode}
+                    onChange={(e) =>
+                      setUniqueCode(e.target.value.replace(/\D/g, ""))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-slate-900 px-5 py-4 text-white">
+                <div>
+                  <p className="text-xs text-slate-400">
+                    Grand Total Pengajuan
+                  </p>
+                  <p className="text-xl font-bold text-emerald-400 tabular-nums">
+                    Rp {totalAmount.toLocaleString("id-ID")}
+                  </p>
+                </div>
+                <div className="text-right text-xs text-slate-300 font-mono">
+                  Periode {period.month}/{period.year}
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <DialogFooter className="p-8 bg-slate-50 border-t border-slate-100">
-          <div className="flex items-center justify-between w-full">
-            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-              Sistem Keuangan Mandiri
-            </div>
-            <div className="flex gap-3">
-              <Button 
-                variant="ghost" 
-                onClick={() => step === 1 ? onOpenChange(false) : setStep(1)}
-                className="h-14 px-8 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-slate-200 transition-all"
-              >
-                {step === 1 ? "Batal" : "Kembali"}
-              </Button>
-              {step === 1 ? (
-                <Button 
-                  onClick={handleNext} 
-                  disabled={loading} 
-                  className="h-14 px-10 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex gap-3"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}
-                  Lanjut Ke Ringkasan
-                </Button>
+        <DialogFooter className="border-t border-slate-100 bg-slate-50 px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => (step === 1 ? onOpenChange(false) : setStep(1))}
+          >
+            {step === 1 ? "Batal" : "Kembali"}
+          </Button>
+          {step === 1 ? (
+            <Button
+              onClick={handleNext}
+              disabled={loading || totalSelectedCount === 0}
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Button 
-                  onClick={handleGenerate} 
-                  disabled={loading || !uniqueCode} 
-                  className="h-14 px-10 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex gap-3"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
-                  Konfirmasi & Buat Invoice
-                </Button>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               )}
-            </div>
-          </div>
+              Lanjut ke Ringkasan
+            </Button>
+          ) : (
+            <Button
+              onClick={handleGenerate}
+              disabled={loading || !uniqueCode}
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Calculator className="h-4 w-4" aria-hidden="true" />
+              )}
+              Konfirmasi &amp; Buat Invoice
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

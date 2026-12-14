@@ -10,6 +10,31 @@ interface ImportResult {
   errors: string[];
 }
 
+export interface DigiflazzSyncResult {
+  success: boolean;
+  totalRows: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  importedCount: number;
+  activeCount: number;
+  inactiveCount: number;
+  deactivatedStaleCount: number;
+  errors: string[];
+}
+
+interface DigiflazzProductRow {
+  buyer_sku_code: string;
+  product_name: string;
+  category: string;
+  brand: string;
+  seller_name?: string | null;
+  price: number | string;
+  buyer_product_status: boolean;
+  seller_product_status: boolean;
+  desc?: string | null;
+  updated_at?: Date | string | null;
+}
+
 // Check whether product is non-MVP
 function isNonMvpProduct(sku: string, name: string): boolean {
   const lowerSku = sku.toLowerCase();
@@ -39,8 +64,8 @@ function isNonMvpProduct(sku: string, name: string): boolean {
   if (lowerSku.startsWith("vs") || lowerName.startsWith("voucher")) {
     return true;
   }
-  // Exclude utility check SKUs like danacek
-  if (lowerSku === "danacek" || lowerName.includes("cek nama pengguna")) {
+  // Exclude utility check SKUs like danacek, gopaycek, ovocek
+  if (lowerSku.endsWith("cek") || lowerName.includes("cek nama pengguna")) {
     return true;
   }
 
@@ -114,10 +139,18 @@ function detectBrandAndCategory(sku: string, name: string, isPostpaidBlock: bool
 
   // Mobile Operators (Pulsa / Paket Data)
   let brand = "UNKNOWN";
-  if (lowerName.includes("telkomsel") || lowerSku.startsWith("s") || lowerSku.startsWith("flash") || lowerSku.startsWith("orbit")) {
-    brand = "TELKOMSEL";
+  if (lowerName.includes("smartfren") || lowerSku.startsWith("sm")) {
+    brand = "SMARTFREN";
   } else if (lowerName.includes("by.u") || lowerSku.startsWith("byu")) {
     brand = "BYU";
+  } else if (
+    lowerName.includes("telkomsel") ||
+    lowerSku.startsWith("telkom") ||
+    lowerSku.startsWith("s") ||
+    lowerSku.startsWith("flash") ||
+    lowerSku.startsWith("orbit")
+  ) {
+    brand = "TELKOMSEL";
   } else if (lowerName.includes("indosat") || lowerSku.startsWith("i") || lowerSku.startsWith("if") || lowerSku.startsWith("yellow")) {
     brand = "INDOSAT";
   } else if (lowerName.includes("axis") || lowerSku.startsWith("ax")) {
@@ -126,8 +159,6 @@ function detectBrandAndCategory(sku: string, name: string, isPostpaidBlock: bool
     brand = "XL";
   } else if (lowerName.includes("three") || lowerName.includes("tri") || lowerSku.startsWith("t") || lowerSku.startsWith("happy")) {
     brand = "TRI";
-  } else if (lowerName.includes("smartfren") || lowerSku.startsWith("sm")) {
-    brand = "SMARTFREN";
   }
 
   // Distinguish Paket Data vs Pulsa
@@ -362,6 +393,182 @@ export async function importCatalogFromCsv(csvContent: string, importedBy: strin
     console.error("Error saving catalog import:", err);
     result.success = false;
     result.errors.push(err.message || "Gagal menyimpan data ke database");
+  }
+
+  return result;
+}
+
+const DIGIFLAZZ_CATEGORY_ALLOWLIST: Record<string, TopupCategory> = {
+  pulsa: "PULSA",
+  data: "PAKET_DATA",
+  "e-money": "EMONEY",
+  emoney: "EMONEY",
+  pln: "PLN_TOKEN",
+};
+
+function normalizeDigiflazzBrand(category: TopupCategory, rawBrand: string): string {
+  if (category === "PLN_TOKEN") {
+    return "PLN";
+  }
+
+  if (category === "EMONEY") {
+    if (rawBrand.includes("dana")) return "DANA";
+    if (rawBrand.includes("gopay") || rawBrand.includes("go pay")) return "GOPAY";
+    if (rawBrand.includes("ovo")) return "OVO";
+    if (rawBrand.includes("shopee")) return "SHOPEEPAY";
+    if (rawBrand.includes("linkaja") || rawBrand.includes("link aja")) return "LINKAJA";
+    return rawBrand.replace(/[^a-z0-9]/g, "").toUpperCase() || "EMONEY";
+  }
+
+  // PULSA or PAKET_DATA
+  if (rawBrand.includes("telkomsel")) return "TELKOMSEL";
+  if (rawBrand.includes("by.u") || rawBrand === "byu") return "BYU";
+  if (rawBrand.includes("indosat")) return "INDOSAT";
+  if (rawBrand.includes("axis")) return "AXIS";
+  if (rawBrand === "xl" || rawBrand.includes("xl ")) return "XL";
+  if (rawBrand.includes("tri") || rawBrand.includes("three")) return "TRI";
+  if (rawBrand.includes("smartfren")) return "SMARTFREN";
+  return rawBrand.replace(/[^a-z0-9]/g, "").toUpperCase() || "UNKNOWN";
+}
+
+function mapDigiflazzProductToTopup(row: DigiflazzProductRow) {
+  const sku = String(row.buyer_sku_code || "").trim();
+  const name = String(row.product_name || "").trim();
+  const rawCategory = String(row.category || "").trim().toLowerCase();
+  const rawBrand = String(row.brand || "").trim().toLowerCase();
+
+  if (!sku || !name) {
+    return null;
+  }
+
+  // Exclude utility account-check SKUs (e.g., danacek, gopaycek, ovocek)
+  if (name.toLowerCase().includes("cek nama pengguna") || sku.toLowerCase().endsWith("cek")) {
+    return null;
+  }
+
+  const category = DIGIFLAZZ_CATEGORY_ALLOWLIST[rawCategory];
+  if (!category) {
+    return null;
+  }
+
+  const brand = normalizeDigiflazzBrand(category, rawBrand);
+  const isActive = Boolean(row.buyer_product_status && row.seller_product_status);
+
+  return {
+    sku,
+    name,
+    category,
+    brand,
+    flow_type: "PREPAID" as FlowType,
+    nominal_type: "FIXED" as NominalType,
+    catalog_price: Number(row.price) || 0,
+    catalog_admin: 0,
+    catalog_commission: 0,
+    seller_name: row.seller_name || null,
+    is_active: isActive,
+    description: row.desc || name,
+    source_updated_at: row.updated_at ? new Date(row.updated_at) : new Date(),
+    updated_at: new Date(),
+  };
+}
+
+/**
+ * Synchronize cached Digiflazz prepaid products (`digiflazz_products`) into `topup_products`.
+ * Preserves all POSTPAID products (e.g. IndiHome & variable E-Money).
+ */
+export async function syncDigiflazzToTopupCatalog(
+  importedBy: string = "digiflazz_sync"
+): Promise<DigiflazzSyncResult> {
+  const result: DigiflazzSyncResult = {
+    success: true,
+    totalRows: 0,
+    acceptedCount: 0,
+    rejectedCount: 0,
+    importedCount: 0,
+    activeCount: 0,
+    inactiveCount: 0,
+    deactivatedStaleCount: 0,
+    errors: [],
+  };
+
+  try {
+    const rows: DigiflazzProductRow[] = await db("digiflazz_products").select(
+      "buyer_sku_code",
+      "product_name",
+      "category",
+      "brand",
+      "seller_name",
+      "price",
+      "buyer_product_status",
+      "seller_product_status",
+      "desc",
+      "updated_at"
+    );
+
+    result.totalRows = rows.length;
+    const mappedProducts: NonNullable<ReturnType<typeof mapDigiflazzProductToTopup>>[] = [];
+
+    for (const row of rows) {
+      const mapped = mapDigiflazzProductToTopup(row);
+      if (!mapped) {
+        result.rejectedCount++;
+        continue;
+      }
+
+      result.acceptedCount++;
+      if (mapped.is_active) {
+        result.activeCount++;
+      } else {
+        result.inactiveCount++;
+      }
+      mappedProducts.push(mapped);
+    }
+
+    await db.transaction(async (trx) => {
+      for (const prod of mappedProducts) {
+        await trx("topup_products")
+          .insert(prod)
+          .onConflict("sku")
+          .merge([
+            "name",
+            "category",
+            "brand",
+            "flow_type",
+            "nominal_type",
+            "catalog_price",
+            "catalog_admin",
+            "catalog_commission",
+            "seller_name",
+            "is_active",
+            "description",
+            "source_updated_at",
+            "updated_at",
+          ]);
+      }
+
+      if (mappedProducts.length > 0) {
+        const syncedSkus = mappedProducts.map((p) => p.sku);
+        result.deactivatedStaleCount = await trx("topup_products")
+          .where({ flow_type: "PREPAID", is_active: true })
+          .whereNotIn("sku", syncedSkus)
+          .update({ is_active: false, updated_at: trx.fn.now() });
+      }
+
+      result.importedCount = mappedProducts.length;
+
+      await trx("topup_catalog_imports").insert({
+        source_filename: "digiflazz_sync",
+        row_count: result.totalRows,
+        accepted_count: result.acceptedCount,
+        rejected_count: result.rejectedCount,
+        error_report: JSON.stringify(result.errors),
+        imported_by: importedBy,
+      });
+    });
+  } catch (err) {
+    console.error("Error syncing Digiflazz products to Topup catalog:", err);
+    result.success = false;
+    result.errors.push("Gagal menyinkronkan katalog Topup dari database Digiflazz");
   }
 
   return result;

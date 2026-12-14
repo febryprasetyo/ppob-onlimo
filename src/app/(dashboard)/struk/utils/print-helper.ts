@@ -25,8 +25,8 @@ export const setPrintOrientation = (orientation: "landscape" | "portrait") => {
  */
 export const handlePrintWithTitle = (
   orientation: "landscape" | "portrait",
-  printMode: "table" | "receipts",
-  category: "PLN" | "Orbit",
+  printMode: "table" | "receipts" | "recap",
+  category: "PLN" | "Orbit" | "Semua" | string,
   monthFilter: string,
   onPrintStart: () => void,
   onPrintEnd: () => void
@@ -40,7 +40,12 @@ export const handlePrintWithTitle = (
   // Set dynamic document title for browser's default PDF naming
   const oldTitle = document.title;
   const filterMonthStr = monthFilter !== "all" ? monthFilter : "Semua-Bulan";
-  const printTypeStr = printMode === "table" ? "Tabel-Laporan" : "Lampiran-Struk";
+  const printTypeStr =
+    printMode === "table"
+      ? "Tabel-Laporan"
+      : printMode === "receipts"
+      ? "Lampiran-Struk"
+      : "Rekapan-Perbulan";
   document.title = `Laporan-${printTypeStr}-${category}-${filterMonthStr}`;
 
   // Restore state after print dialog is closed
@@ -51,8 +56,8 @@ export const handlePrintWithTitle = (
   };
   window.addEventListener("afterprint", handleAfterPrint);
 
-  // Trigger print dialog
+  // Trigger print dialog after modal transitions & state settle
   setTimeout(() => {
     window.print();
-  }, 150);
+  }, 250);
 };

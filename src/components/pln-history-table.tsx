@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Table,
@@ -10,10 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Copy, Send, RefreshCw, CheckCheck, Eye, Search, Filter } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Copy, Send, RefreshCw, Eye, Search, Loader2 } from "lucide-react";
 import { ReceiptModal } from "./receipt-modal";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,6 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HistorySummaryCards } from "./history-summary-cards";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TablePagination, usePagination } from "@/components/ui/table-pagination";
+import { useToast } from "@/components/ui/toast";
 
 interface TrxData {
   ref_id: string;
@@ -41,12 +43,18 @@ interface TrxData {
 
 interface PlnHistoryTableProps {
   data: TrxData[];
+  initialSearch?: string;
 }
 
-export function PlnHistoryTable({ data }: PlnHistoryTableProps) {
+export function PlnHistoryTable({
+  data,
+  initialSearch = "",
+}: PlnHistoryTableProps) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [selectedTrx, setSelectedTrx] = useState<TrxData | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [waFilter, setWaFilter] = useState("all");
   const [monthFilter, setMonthFilter] = useState("all");
 
@@ -54,21 +62,29 @@ export function PlnHistoryTable({ data }: PlnHistoryTableProps) {
     new Set(
       data.map((trx) => {
         const date = new Date(trx.created_at);
-        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+          2,
+          "0"
+        )}`;
       })
     )
-  ).sort().reverse();
+  )
+    .sort()
+    .reverse();
 
   const formatMonthLabel = (monthYear: string) => {
     const [year, month] = monthYear.split("-");
-    const date = new Date(parseInt(year), parseInt(month) - 1);
+    const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
     return date.toLocaleString("id-ID", { month: "long", year: "numeric" });
   };
-  const router = useRouter();
-  const checkedRef = useRef<Set<string>>(new Set());
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
+    toast({
+      title: "Token Disalin",
+      description: `${text} berhasil disalin ke clipboard.`,
+      variant: "success",
+    });
   };
 
   const handleResendWA = async (ref_id: string) => {
@@ -81,21 +97,37 @@ export function PlnHistoryTable({ data }: PlnHistoryTableProps) {
       });
       const result = await res.json();
       if (result.success) {
-        window.location.reload(); 
+        toast({
+          title: "WhatsApp Terkirim",
+          description: `Notifikasi struk untuk ${ref_id} berhasil dikirim.`,
+          variant: "success",
+        });
+        router.refresh();
+      } else {
+        toast({
+          title: "Gagal Mengirim WA",
+          description: result.error || "Terjadi kesalahan saat mengirim pesan WA.",
+          variant: "error",
+        });
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
+      toast({
+        title: "Kesalahan Koneksi",
+        description: "Gagal menghubungi server pengiriman WA.",
+        variant: "error",
+      });
     } finally {
       setLoadingId(null);
     }
   };
 
-  // useEffect polling removed to disable auto-refresh
-
   const filteredData = data.filter((trx) => {
-    const matchesSearch = trx.nama_stasiun.toLowerCase().includes(search.toLowerCase()) || 
-                          (trx.meter_number && trx.meter_number.includes(search));
-    
+    const q = search.toLowerCase();
+    const matchesSearch =
+      trx.nama_stasiun.toLowerCase().includes(q) ||
+      trx.ref_id.toLowerCase().includes(q) ||
+      (trx.meter_number && trx.meter_number.includes(search));
+
     let matchesFilter = true;
     if (waFilter === "sent") {
       matchesFilter = !!trx.wa_sent_at;
@@ -108,7 +140,9 @@ export function PlnHistoryTable({ data }: PlnHistoryTableProps) {
     let matchesMonth = true;
     if (monthFilter !== "all") {
       const trxDate = new Date(trx.created_at);
-      const trxMonthYear = `${trxDate.getFullYear()}-${String(trxDate.getMonth() + 1).padStart(2, "0")}`;
+      const trxMonthYear = `${trxDate.getFullYear()}-${String(
+        trxDate.getMonth() + 1
+      ).padStart(2, "0")}`;
       matchesMonth = trxMonthYear === monthFilter;
     }
 
@@ -117,244 +151,264 @@ export function PlnHistoryTable({ data }: PlnHistoryTableProps) {
 
   const stats = {
     total: filteredData.length,
-    success: filteredData.filter(h => h.status === "SUCCESS").length,
-    pending: filteredData.filter(h => h.status === "PENDING").length,
-    failed: filteredData.filter(h => h.status === "FAILED").length,
+    success: filteredData.filter((h) => h.status === "SUCCESS").length,
+    pending: filteredData.filter((h) => h.status === "PENDING").length,
+    failed: filteredData.filter((h) => h.status === "FAILED").length,
   };
 
+  const pagination = usePagination(filteredData, 10);
+
   return (
-    <div className="space-y-6">
-      <HistorySummaryCards stats={stats} />
-      {/* Search and Filter UI */}
-      <div className="flex flex-col md:flex-row gap-4 mb-4">
-        <div className="relative flex-1 group">
-          <Input
-            placeholder="Cari nama stasiun atau ID Pelanggan..."
-            className="pl-14 h-14 bg-white/50 backdrop-blur-md border-slate-100 shadow-sm focus-visible:ring-4 focus-visible:ring-blue-500/5 text-base rounded-2xl transition-all font-bold"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300 group-focus-within:text-blue-500 transition-colors" />
-        </div>
-        <div className="w-full md:w-[240px]">
-          <Select value={monthFilter} onValueChange={setMonthFilter}>
-            <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 shadow-sm px-6 font-bold text-slate-600 focus:ring-4 focus:ring-blue-500/5">
-              <div className="flex items-center gap-3">
-                <Filter className="h-4 w-4 text-slate-400" />
+    <div>
+      <div className="p-5 space-y-5 border-b border-slate-100">
+        <HistorySummaryCards stats={stats} />
+
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+              aria-hidden="true"
+            />
+            <Input
+              placeholder="Cari nama stasiun, ID Pelanggan, atau Ref ID..."
+              className="pl-10"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                pagination.setPage(1);
+              }}
+            />
+          </div>
+          <div className="w-full md:w-56">
+            <Select
+              value={monthFilter}
+              onValueChange={(val) => {
+                setMonthFilter(val);
+                pagination.setPage(1);
+              }}
+            >
+              <SelectTrigger>
                 <SelectValue placeholder="Pilih Bulan" />
-              </div>
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl border-none shadow-2xl p-2 bg-white">
-              <SelectItem value="all" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Semua Bulan</SelectItem>
-              {availableMonths.map((m) => (
-                <SelectItem key={m} value={m} className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">
-                  {formatMonthLabel(m)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="w-full md:w-[240px]">
-          <Select value={waFilter} onValueChange={setWaFilter}>
-            <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 shadow-sm px-6 font-bold text-slate-600 focus:ring-4 focus:ring-blue-500/5">
-              <div className="flex items-center gap-3">
-                <Filter className="h-4 w-4 text-slate-400" />
-                <SelectValue placeholder="Status WA" />
-              </div>
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl border-none shadow-2xl p-2 bg-white">
-              <SelectItem value="all" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Semua Status</SelectItem>
-              <SelectItem value="sent" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Terkirim</SelectItem>
-              <SelectItem value="not_sent" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Belum Terkirim</SelectItem>
-              <SelectItem value="failed" className="rounded-xl font-bold text-slate-600 focus:bg-blue-50 focus:text-blue-600 py-3">Gagal (Trx)</SelectItem>
-            </SelectContent>
-          </Select>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Bulan</SelectItem>
+                {availableMonths.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {formatMonthLabel(m)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="w-full md:w-52">
+            <Select
+              value={waFilter}
+              onValueChange={(val) => {
+                setWaFilter(val);
+                pagination.setPage(1);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Filter Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Status</SelectItem>
+                <SelectItem value="sent">WA Terkirim</SelectItem>
+                <SelectItem value="not_sent">WA Belum Kirim</SelectItem>
+                <SelectItem value="failed">Transaksi Gagal</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
-      <div className="rounded-[2rem] border-none shadow-2xl shadow-slate-200/50 bg-white overflow-hidden group">
-        <div className="overflow-x-auto no-scrollbar">
-          <Table>
-            <TableHeader className="bg-slate-50/80 border-b border-slate-100">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="pl-6">Waktu</TableHead>
+              <TableHead>Stasiun &amp; ID Meter</TableHead>
+              <TableHead>Token Listrik (SN)</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Status WA</TableHead>
+              <TableHead className="text-right pr-6">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredData.length === 0 ? (
               <TableRow>
-                <TableHead className="py-6 pl-10 font-black uppercase tracking-widest text-[10px] text-slate-400">Waktu & Tanggal</TableHead>
-                <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Lokasi / Item</TableHead>
-                <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400">Token Listrik (SN)</TableHead>
-                <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400 text-center">Status</TableHead>
-                <TableHead className="font-black uppercase tracking-widest text-[10px] text-slate-400 text-center">Status WA</TableHead>
-                <TableHead className="text-right pr-10 font-black uppercase tracking-widest text-[10px] text-slate-400">Aksi</TableHead>
+                <TableCell colSpan={6} className="p-0">
+                  <EmptyState
+                    icon={Search}
+                    title="Data transaksi tidak ditemukan"
+                    description="Coba ubah kata kunci pencarian atau filter bulan."
+                  />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredData.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-20">
-                    <div className="flex flex-col items-center justify-center gap-4 text-slate-300">
-                      <div className="p-6 rounded-3xl bg-slate-50">
-                        <Search className="h-12 w-12 opacity-20" />
-                      </div>
-                      <p className="text-sm font-black uppercase tracking-[0.2em]">Data Tidak Ditemukan</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredData.map((trx) => {
-                  const isSuccess = trx.status === "SUCCESS";
-                  const isWaSent = !!trx.wa_sent_at;
-                  
-                  // Parse Token SN
-                  let tokenCode = trx.token_sn || "-";
-                  let tokenDetails = "";
-                  
-                  if (trx.token_sn && trx.token_sn.includes("/")) {
-                    const parts = trx.token_sn.split("/");
-                    tokenCode = parts[0];
-                    tokenDetails = parts.slice(1).join(" / ");
-                  }
+            ) : (
+              pagination.paginatedItems.map((trx) => {
+                const isSuccess = trx.status === "SUCCESS";
+                const isWaSent = !!trx.wa_sent_at;
 
-                  return (
-                    <TableRow key={trx.ref_id} className="group hover:bg-slate-50/50 transition-all border-slate-50 relative overflow-hidden">
-                      <TableCell className="py-8 pl-10 align-top">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm font-black text-slate-900 tabular-nums tracking-tight">
-                            {new Date(trx.created_at).toLocaleString("id-ID", {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric'
-                            })}
-                          </span>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-100 rounded-md w-fit px-2 py-0.5">
-                            {new Date(trx.created_at).toLocaleString("id-ID", {
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })} WIB
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="align-top">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-base font-black text-slate-800 uppercase tracking-tight group-hover:text-blue-600 transition-colors">{trx.nama_stasiun}</span>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-                            <span className="bg-slate-50 px-2 py-0.5 rounded border border-slate-100">ID: {trx.meter_number}</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="align-top max-w-[300px]">
-                        {isSuccess && trx.token_sn ? (
-                          <div className="flex flex-col items-start gap-2">
-                            <div className="flex items-center gap-2 w-full">
-                                <div className="premium-gradient text-white px-3 py-2.5 rounded-xl font-black text-lg tracking-[0.15em] shadow-lg shadow-blue-500/20 tabular-nums truncate max-w-full hover:scale-[1.02] transition-transform cursor-pointer relative group/token"
-                                    onClick={() => copyToClipboard(tokenCode.trim())}
-                                >
-                                    {tokenCode.trim()}
-                                    <div className="absolute inset-0 bg-white/20 opacity-0 group-hover/token:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
-                                        <Copy className="h-5 w-5 drop-shadow-md" />
-                                    </div>
-                                </div>
-                            </div>
-                            {tokenDetails && (
-                                <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-relaxed bg-slate-50 p-2 rounded-lg border border-slate-100 w-full break-words">
-                                    {tokenDetails}
-                                </div>
-                            )}
-                          </div>
-                        ) : (
-                            <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 w-fit">
-                                <span className={cn(
-                                    "h-2 w-2 rounded-full animate-pulse",
-                                    trx.status === "FAILED" ? "bg-rose-500" : "bg-amber-500"
-                                )} />
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                    {trx.status === "FAILED" ? "Gagal / Dibatalkan" : "Sedang Diproses..."}
-                                </span>
-                            </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center align-top pt-8">
-                        <Badge
-                          className={cn(
-                            "font-black uppercase tracking-widest text-[9px] px-3 py-1 rounded-lg border-none transition-all",
-                            isSuccess ? "bg-emerald-100 text-emerald-700 shadow-sm shadow-emerald-500/10" :
-                            trx.status === "FAILED" ? "bg-rose-100 text-rose-700 shadow-sm shadow-rose-500/10" :
-                            "bg-amber-100 text-amber-700 shadow-sm shadow-amber-500/10"
-                          )}
-                        >
-                          {trx.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center align-top pt-8">
-                        {!isSuccess ? (
-                          <span className="text-slate-200 text-2xl font-black">·</span>
-                        ) : isWaSent ? (
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100">
-                              <CheckCheck className="h-3 w-3" />
-                              <span className="text-[9px] font-black uppercase tracking-widest">OK</span>
-                            </div>
-                            <span className="text-[9px] font-bold text-slate-400 tabular-nums">
-                                {new Date(trx.wa_sent_at!).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="h-2 w-2 mx-auto rounded-full bg-slate-200" title="Belum dikirim" />
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right pr-10 align-top">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-10 w-10 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all border border-transparent hover:border-blue-100"
-                            onClick={() => setSelectedTrx(trx)}
+                let tokenCode = trx.token_sn || "-";
+                let tokenDetails = "";
+
+                if (trx.token_sn && trx.token_sn.includes("/")) {
+                  const parts = trx.token_sn.split("/");
+                  tokenCode = parts[0];
+                  tokenDetails = parts.slice(1).join(" / ");
+                }
+
+                return (
+                  <TableRow key={trx.ref_id}>
+                    <TableCell className="pl-6 align-top">
+                      <p className="font-medium text-slate-900 tabular-nums">
+                        {new Date(trx.created_at).toLocaleDateString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                      <p className="text-xs text-slate-500 tabular-nums">
+                        {new Date(trx.created_at).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        WIB
+                      </p>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <p className="font-semibold text-slate-900">
+                        {trx.nama_stasiun}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-500">
+                        ID: {trx.meter_number}
+                      </p>
+                    </TableCell>
+                    <TableCell className="align-top max-w-[300px]">
+                      {isSuccess && trx.token_sn ? (
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard(tokenCode.trim())}
+                            title="Klik untuk menyalin token"
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-sm font-semibold text-slate-900 transition-colors hover:border-blue-400 hover:bg-blue-50"
                           >
-                            <Eye className="h-5 w-5" />
-                          </Button>
-                          {isSuccess && (
-                            <Button
-                              size="sm"
-                              disabled={loadingId === trx.ref_id}
-                              className={cn(
-                                "h-10 px-4 rounded-xl font-black uppercase text-[9px] tracking-widest transition-all shadow-sm",
-                                !isWaSent 
-                                  ? "premium-gradient text-white shadow-blue-500/20 active:scale-95" 
-                                  : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50 hover:text-slate-700 hover:border-slate-300"
-                              )}
-                              onClick={() => handleResendWA(trx.ref_id)}
-                            >
-                              {loadingId === trx.ref_id ? (
-                                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                              ) : isWaSent ? (
-                                <div className="flex items-center gap-2">
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    <span>Kirim Ulang</span>
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-2">
-                                    <Send className="h-3.5 w-3.5" />
-                                    <span>Kirim WA</span>
-                                </div>
-                              )}
-                            </Button>
+                            <span>{tokenCode.trim()}</span>
+                            <Copy
+                              className="h-3.5 w-3.5 text-slate-400"
+                              aria-hidden="true"
+                            />
+                          </button>
+                          {tokenDetails && (
+                            <p className="text-xs text-slate-500 break-words whitespace-normal">
+                              {tokenDetails}
+                            </p>
                           )}
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                      ) : (
+                        <span className="text-xs text-slate-500">
+                          {trx.status === "FAILED"
+                            ? trx.message || "Transaksi gagal"
+                            : "Sedang diproses..."}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center align-top">
+                      <StatusBadge status={trx.status} />
+                    </TableCell>
+                    <TableCell className="text-center align-top">
+                      {!isSuccess ? (
+                        <span className="text-slate-400">—</span>
+                      ) : isWaSent ? (
+                        <div className="inline-flex flex-col items-center gap-0.5">
+                          <StatusBadge status="WA_SENT" label="Terkirim" />
+                          <span className="text-[11px] text-slate-500 tabular-nums">
+                            {new Date(trx.wa_sent_at!).toLocaleTimeString(
+                              "id-ID",
+                              { hour: "2-digit", minute: "2-digit" }
+                            )}
+                          </span>
+                        </div>
+                      ) : (
+                        <StatusBadge status="WA_PENDING" label="Belum" />
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right pr-6 align-top">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          aria-label={`Lihat struk ${trx.nama_stasiun}`}
+                          onClick={() => setSelectedTrx(trx)}
+                        >
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        {isSuccess && (
+                          <Button
+                            size="sm"
+                            variant={isWaSent ? "outline" : "default"}
+                            disabled={loadingId === trx.ref_id}
+                            onClick={() => handleResendWA(trx.ref_id)}
+                          >
+                            {loadingId === trx.ref_id ? (
+                              <Loader2
+                                className="h-3.5 w-3.5 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : isWaSent ? (
+                              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {isWaSent ? "Kirim Ulang" : "Kirim WA"}
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
       </div>
+
+      <TablePagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="transaksi"
+      />
 
       {selectedTrx && (
         <ReceiptModal
           open={!!selectedTrx}
           onOpenChange={(open) => !open && setSelectedTrx(null)}
           type="PLN"
-          status={selectedTrx.status === "SUCCESS" ? "success" : selectedTrx.status === "FAILED" ? "failed" : "pending"}
-          title={selectedTrx.status === "SUCCESS" ? "Transaksi Berhasil" : selectedTrx.status === "FAILED" ? "Transaksi Gagal" : "Transaksi Diproses"}
-          message={selectedTrx.message || (selectedTrx.status === "SUCCESS" ? "Token berhasil diterbitkan." : "Sedang diproses.")}
+          status={
+            selectedTrx.status === "SUCCESS"
+              ? "success"
+              : selectedTrx.status === "FAILED"
+                ? "failed"
+                : "pending"
+          }
+          title={
+            selectedTrx.status === "SUCCESS"
+              ? "Transaksi Berhasil"
+              : selectedTrx.status === "FAILED"
+                ? "Transaksi Gagal"
+                : "Transaksi Diproses"
+          }
+          message={
+            selectedTrx.message ||
+            (selectedTrx.status === "SUCCESS"
+              ? "Token berhasil diterbitkan."
+              : "Sedang diproses.")
+          }
           sn={selectedTrx.token_sn}
           ref_id={selectedTrx.ref_id}
           price={selectedTrx.price}

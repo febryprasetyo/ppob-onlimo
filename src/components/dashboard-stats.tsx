@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Wallet, FileText, BarChart3 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface Stats {
   digiflazz_balance: number;
   unbilled_total: number;
   monthly_spending: number;
+  monthly_spending_onlimo?: number;
+  monthly_spending_recurring?: number;
   month_name: string;
 }
 
@@ -19,7 +20,10 @@ export function DashboardStats() {
 
   useEffect(() => {
     fetch("/api/dashboard/stats")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load stats");
+        return res.json();
+      })
       .then((data) => {
         setStats(data);
         setLoading(false);
@@ -31,16 +35,7 @@ export function DashboardStats() {
     return (
       <div className="grid gap-4 md:grid-cols-3">
         {[1, 2, 3].map((i) => (
-          <Card key={i} className="overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <Skeleton className="h-4 w-[100px]" />
-              <Skeleton className="h-4 w-4 rounded-full" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-8 w-[150px] mb-1" />
-              <Skeleton className="h-3 w-[120px]" />
-            </CardContent>
-          </Card>
+          <Skeleton key={i} className="h-[112px] w-full rounded-xl" />
         ))}
       </div>
     );
@@ -50,38 +45,25 @@ export function DashboardStats() {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <Card className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-none shadow-lg">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-blue-100">Sisa Saldo Digiflazz</CardTitle>
-          <Wallet className="h-4 w-4 text-blue-200" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">Rp {stats.digiflazz_balance.toLocaleString("id-ID")}</div>
-          <p className="text-xs text-blue-200 mt-1">Saldo Deposit Terkini</p>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-white shadow-sm border-slate-200">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-slate-500">Belum Ditagihkan (LHK)</CardTitle>
-          <FileText className="h-4 w-4 text-slate-400" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-slate-900">Rp {stats.unbilled_total.toLocaleString("id-ID")}</div>
-          <p className="text-xs text-slate-500 mt-1">Total pending tagihan kas</p>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-white shadow-sm border-slate-200">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-slate-500">Total Transaksi {stats.month_name}</CardTitle>
-          <BarChart3 className="h-4 w-4 text-slate-400" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-slate-900">Rp {stats.monthly_spending.toLocaleString("id-ID")}</div>
-          <p className="text-xs text-slate-500 mt-1">Akumulasi pengeluaran bulan ini</p>
-        </CardContent>
-      </Card>
+      <StatCard
+        title="Sisa Saldo Digiflazz"
+        value={`Rp ${Number(stats.digiflazz_balance || 0).toLocaleString("id-ID")}`}
+        subtitle="Saldo deposit aktif di gateway"
+        icon={Wallet}
+        tone="primary"
+      />
+      <StatCard
+        title="Belum Ditagihkan (LHK)"
+        value={`Rp ${Number(stats.unbilled_total || 0).toLocaleString("id-ID")}`}
+        subtitle="Total transaksi yang belum diajukan kas"
+        icon={FileText}
+      />
+      <StatCard
+        title={`Total Transaksi ${stats.month_name}`}
+        value={`Rp ${Number(stats.monthly_spending || 0).toLocaleString("id-ID")}`}
+        subtitle={`Onlimo Rp ${Number(stats.monthly_spending_onlimo || 0).toLocaleString("id-ID")} • Berkala Rp ${Number(stats.monthly_spending_recurring || 0).toLocaleString("id-ID")}`}
+        icon={BarChart3}
+      />
     </div>
   );
 }

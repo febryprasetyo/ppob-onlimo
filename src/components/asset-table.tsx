@@ -968,7 +968,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
       >
         <DialogContent className="sm:max-w-lg p-0 overflow-hidden max-h-[92vh] flex flex-col">
           <div className="flex-1 overflow-y-auto">
-            <div ref={receiptRef} className="bg-white p-6 space-y-5">
+            <div ref={receiptRef} className="theme-light bg-white p-6 space-y-5">
               <div
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-4",

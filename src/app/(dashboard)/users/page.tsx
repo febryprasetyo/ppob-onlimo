@@ -116,7 +116,7 @@ export default function UsersPage() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="User Management"
+        title="Pengguna"
         description="Kelola akun operator dan hak akses admin sistem PPOB ONLIMO."
         actions={
           <Dialog open={open} onOpenChange={setOpen}>

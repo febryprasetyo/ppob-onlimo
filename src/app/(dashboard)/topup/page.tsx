@@ -524,8 +524,8 @@ export default function TopupMerchantPage() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Topup Merchant"
-        description="Layanan transaksi kasir untuk pulsa, paket data, e-money, token PLN, dan tagihan internet."
+        title="Kasir PPOB · Transaksi Baru"
+        description="Transaksi sekali beli untuk pulsa, paket data, e-money, token PLN, dan tagihan internet."
       />
 
       <Tabs

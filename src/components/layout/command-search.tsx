@@ -66,17 +66,18 @@ interface SearchApiResponse {
 }
 
 const NAV_COMMANDS = [
-  { name: "Dashboard Operasional", href: "/", icon: LayoutDashboard, keywords: "dashboard home ringkasan saldo" },
-  { name: "Manajemen Aset", href: "/assets", icon: Database, keywords: "aset stasiun pln orbit lokasi" },
-  { name: "Layanan Berkala", href: "/recurring", icon: CalendarClock, keywords: "layanan berkala non onlimo telkomsel 5gb mesin" },
-  { name: "Validasi ID PLN", href: "/check-pln", icon: Zap, keywords: "cek validasi meter pln inquiry" },
-  { name: "Topup Merchant", href: "/topup", icon: Wallet, keywords: "topup pulsa paket data emoney kasir" },
-  { name: "Daftar Harga", href: "/price-list", icon: Tag, keywords: "harga produk digiflazz sku hpp" },
-  { name: "Riwayat Transaksi", href: "/history", icon: History, keywords: "riwayat log history transaksi token" },
-  { name: "Keuangan & Invoice", href: "/finance", icon: CreditCard, keywords: "keuangan deposit invoice realisasi" },
-  { name: "Struk Transaksi & Rekapan", href: "/struk", icon: Receipt, keywords: "struk cetak pdf rekapan bulanan" },
-  { name: "WhatsApp Blast", href: "/wa-blast", icon: Send, keywords: "wa blast broadcast pesan operator" },
-  { name: "User Management", href: "/users", icon: Users, keywords: "user pengguna admin akses", adminOnly: true },
+  { name: "Dashboard", href: "/", icon: LayoutDashboard, keywords: "dashboard home ringkasan saldo" },
+  { name: "Data Stasiun", href: "/assets", icon: Database, keywords: "data stasiun aset pln orbit lokasi manajemen" },
+  { name: "Isi Bulanan Stasiun", href: "/stations/refill", icon: Zap, keywords: "isi bulanan token pln orbit stasiun topup" },
+  { name: "Jadwal Isi Ulang Paket Data", href: "/recurring", icon: CalendarClock, keywords: "jadwal isi ulang paket data berkala layanan non onlimo telkomsel 5gb mesin" },
+  { name: "Tambah Stasiun / Validasi ID PLN", href: "/assets?tambah=1", icon: Zap, keywords: "cek validasi meter pln inquiry tambah stasiun" },
+  { name: "Kasir PPOB · Transaksi Baru", href: "/topup", icon: Wallet, keywords: "kasir transaksi baru topup merchant pulsa paket data emoney kasir" },
+  { name: "Daftar Harga (HPP)", href: "/price-list", icon: Tag, keywords: "harga produk digiflazz sku hpp" },
+  { name: "Semua Riwayat", href: "/history", icon: History, keywords: "riwayat log history transaksi token" },
+  { name: "Deposit & Realisasi", href: "/finance", icon: CreditCard, keywords: "keuangan deposit invoice realisasi" },
+  { name: "Cetak Struk", href: "/struk", icon: Receipt, keywords: "struk cetak pdf rekapan bulanan" },
+  { name: "Pesan WA Operator", href: "/wa-blast", icon: Send, keywords: "wa blast broadcast pesan operator" },
+  { name: "Pengguna", href: "/users", icon: Users, keywords: "user pengguna admin akses", adminOnly: true },
 ];
 
 export function CommandSearch({ role }: { role: string }) {

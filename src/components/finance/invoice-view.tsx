@@ -62,7 +62,7 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
   }
 
   return (
-    <div className="bg-white">
+    <div className="theme-light bg-white">
       <div className="flex justify-between p-6 border-b no-print bg-slate-50">
         <Link href="/finance">
           <Button variant="ghost" className="gap-2">

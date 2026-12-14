@@ -30,22 +30,22 @@ const VARIANT_STYLES: Record<
   { container: string; icon: React.ReactNode; titleColor: string }
 > = {
   success: {
-    container: "bg-white border-emerald-200 shadow-lg",
+    container: "bg-popover border-emerald-200 shadow-lg",
     icon: <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" aria-hidden="true" />,
     titleColor: "text-slate-900",
   },
   error: {
-    container: "bg-rose-50 border-rose-300 shadow-lg",
+    container: "bg-popover border-rose-300 shadow-lg",
     icon: <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" aria-hidden="true" />,
     titleColor: "text-rose-950",
   },
   warning: {
-    container: "bg-amber-50 border-amber-200 shadow-lg",
+    container: "bg-popover border-amber-200 shadow-lg",
     icon: <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" aria-hidden="true" />,
     titleColor: "text-amber-950",
   },
   info: {
-    container: "bg-white border-slate-200 shadow-lg",
+    container: "bg-popover border-slate-200 shadow-lg",
     icon: <Info className="h-5 w-5 text-blue-600 shrink-0" aria-hidden="true" />,
     titleColor: "text-slate-900",
   },

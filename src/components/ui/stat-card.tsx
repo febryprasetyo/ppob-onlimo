@@ -31,11 +31,11 @@ const TONE_STYLES: Record<
     iconBox: "bg-slate-100 text-slate-600",
   },
   primary: {
-    card: "bg-blue-600 border-blue-600 text-white",
-    title: "text-blue-100",
-    value: "text-white",
-    subtitle: "text-blue-100/90",
-    iconBox: "bg-white/15 text-white",
+    card: "border-[#2a3870] bg-[linear-gradient(135deg,rgba(34,211,238,.2),rgba(139,92,246,.2))] text-[#e6eaf5]",
+    title: "text-[#a5f3fc]",
+    value: "text-[#e6eaf5]",
+    subtitle: "text-[#b8c2de]",
+    iconBox: "bg-aurora-gradient text-[#070b1a]",
   },
   success: {
     card: "bg-white border-slate-200",
@@ -73,7 +73,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "rounded-xl border p-5 shadow-xs transition-colors duration-150",
+        "rounded-3xl border p-5 backdrop-blur-xl shadow-xs transition-colors duration-150",
         styles.card,
         className
       )}

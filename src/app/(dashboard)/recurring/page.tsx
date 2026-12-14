@@ -24,8 +24,8 @@ export default function RecurringPage() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Layanan Berkala (Non-Onlimo)"
-        description="Kelola target pengisian berkala di luar stasiun ONLIMO seperti paket internet Telkomsel 5GB."
+        title="Jadwal Isi Ulang Paket Data"
+        description="Isi ulang paket data berkala untuk mesin di luar stasiun ONLIMO, misalnya Telkomsel 5GB."
       />
 
       <Suspense fallback={<RecurringLoadingFallback />}>

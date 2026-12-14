@@ -37,6 +37,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/layout/page-header";
+import { CheckPlnPanel } from "@/components/assets/check-pln-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
@@ -64,6 +65,7 @@ function AssetsPageContent() {
   const [assets, setAssets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const showValidasi = searchParams.get("tambah") === "1";
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
 
   useEffect(() => {
@@ -293,14 +295,14 @@ function AssetsPageContent() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Manajemen Aset"
-        description="Kelola daftar stasiun ONLIMO, ID meter PLN, nomor Orbit, dan kontak operator."
+        title="Data Stasiun"
+        description="Kelola 19 stasiun ONLIMO: ID meter PLN, nomor Orbit, lokasi, dan kontak operator."
         actions={
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Tambah Aset
+                Tambah Stasiun
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col">
@@ -517,6 +519,13 @@ function AssetsPageContent() {
           </Dialog>
         }
       />
+
+      {showValidasi && (
+        <section aria-labelledby="validasi-title" className="space-y-3">
+          <h2 id="validasi-title" className="text-lg font-semibold">Validasi ID PLN</h2>
+          <CheckPlnPanel />
+        </section>
+      )}
 
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

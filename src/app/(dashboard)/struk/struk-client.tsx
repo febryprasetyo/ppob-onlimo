@@ -665,7 +665,7 @@ export function StrukClient({
     <div className="space-y-6 pb-8 print:space-y-0 print:pb-0 print:m-0 print:p-0">
       <div className="no-print">
         <PageHeader
-          title="Struk Transaksi"
+          title="Cetak Struk"
           description={
             activeTab === "recurring"
               ? "Pratinjau, cetak grid struk, rekap ringkas, atau unduh PNG struk layanan berkala."
@@ -933,7 +933,7 @@ export function StrukClient({
               </Card>
 
             {selectedTrx ? (
-              <div ref={receiptRef} className="bg-white p-6 shadow-sm border border-slate-200 print:w-full print:shadow-none print:border-none font-mono text-[13px] leading-relaxed text-slate-900 print:text-black">
+              <div ref={receiptRef} className="theme-light bg-white p-6 shadow-sm border border-slate-200 print:w-full print:shadow-none print:border-none font-mono text-[13px] leading-relaxed text-slate-900 print:text-black">
                 <div className="text-center mb-4">
                   <div className="text-l font-bold">** Ebiznet Multipayment **</div>
                   <div className="mt-1">

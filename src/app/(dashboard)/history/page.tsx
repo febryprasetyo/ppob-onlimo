@@ -58,8 +58,8 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Riwayat Transaksi"
-        description="Log transaksi token listrik PLN, paket data Orbit, e-money, dan layanan berkala."
+        title="Semua Riwayat"
+        description="Log semua transaksi: token PLN & Orbit stasiun, Kasir PPOB, dan paket data berkala."
       />
 
       <HistoryTabs

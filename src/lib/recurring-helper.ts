@@ -155,3 +155,30 @@ export function parseDigiflazzStatus(data: {
   }
   return "PENDING";
 }
+
+/**
+ * Indonesian mobile prefixes → Digiflazz brand names (upper-case).
+ * Returns [] when the number doesn't match a known prefix.
+ */
+const PROVIDER_PREFIXES: Array<{ brands: string[]; prefixes: string[] }> = [
+  { brands: ["TELKOMSEL"], prefixes: ["0811", "0812", "0813", "0821", "0822", "0823", "0852", "0853"] },
+  { brands: ["TELKOMSEL", "BY.U"], prefixes: ["0851"] },
+  { brands: ["INDOSAT"], prefixes: ["0814", "0815", "0816", "0855", "0856", "0857", "0858"] },
+  { brands: ["XL"], prefixes: ["0817", "0818", "0819", "0859", "0877", "0878"] },
+  { brands: ["AXIS"], prefixes: ["0831", "0832", "0833", "0838"] },
+  { brands: ["TRI"], prefixes: ["0895", "0896", "0897", "0898", "0899"] },
+  { brands: ["SMARTFREN"], prefixes: ["0881", "0882", "0883", "0884", "0885", "0886", "0887", "0888", "0889"] },
+];
+
+export function detectProviderBrands(customerNo: string | null | undefined): string[] {
+  let n = normalizePhoneNumber(customerNo || "");
+  if (n.startsWith("62")) n = "0" + n.slice(2);
+  else if (n.startsWith("8")) n = "0" + n;
+  const prefix = n.slice(0, 4);
+  return PROVIDER_PREFIXES.find((p) => p.prefixes.includes(prefix))?.brands ?? [];
+}
+
+/** True when a product is a data package (Digiflazz category "Data"). */
+export function isDataProduct(category: string | null | undefined): boolean {
+  return (category || "").trim().toLowerCase() === "data";
+}

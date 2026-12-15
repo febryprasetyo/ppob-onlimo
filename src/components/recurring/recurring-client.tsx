@@ -35,6 +35,8 @@ import { ReceiptModal } from "@/components/receipt-modal";
 import {
   roundUpToThousand,
   type DueState,
+  detectProviderBrands,
+  isDataProduct,
 } from "@/lib/recurring-helper";
 import {
   CalendarClock,
@@ -143,6 +145,7 @@ export function RecurringClient() {
   );
   const [executeSku, setExecuteSku] = useState<string>("telkom5gb");
   const [executeSkuSearch, setExecuteSkuSearch] = useState("");
+  const [executeShowAllSku, setExecuteShowAllSku] = useState(false);
   const [executingSingle, setExecutingSingle] = useState(false);
   const [checkingTargetId, setCheckingTargetId] = useState<number | null>(null);
 
@@ -466,6 +469,7 @@ export function RecurringClient() {
     setExecuteTarget(target);
     setExecuteSku(target.default_sku || "telkom5gb");
     setExecuteSkuSearch("");
+    setExecuteShowAllSku(false);
   };
 
   const handleConfirmExecuteSingle = async () => {
@@ -821,10 +825,22 @@ export function RecurringClient() {
     [sortedProducts, skuEditSearch]
   );
 
+  // "Isi Sekarang": only data packages, and only the target number's provider
+  // unless the operator chooses to see all SKUs.
+  const executeProviderBrands = useMemo(
+    () => detectProviderBrands(executeTarget?.customer_no),
+    [executeTarget]
+  );
   const executeFilteredProducts = useMemo(
-    () => filterProducts(executeSkuSearch),
+    () =>
+      filterProducts(executeSkuSearch).filter((p) => {
+        if (executeShowAllSku) return true;
+        if (!isDataProduct(p.category)) return false;
+        if (executeProviderBrands.length === 0) return true;
+        return executeProviderBrands.includes((p.brand || "").trim().toUpperCase());
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sortedProducts, executeSkuSearch]
+    [sortedProducts, executeSkuSearch, executeShowAllSku, executeProviderBrands]
   );
 
   const executeSelectedProduct = productMap.get(executeSku);
@@ -1512,6 +1528,24 @@ export function RecurringClient() {
                     onChange={(e) => setExecuteSkuSearch(e.target.value)}
                     className="h-9 pl-8 text-xs"
                   />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>
+                    {executeShowAllSku
+                      ? "Menampilkan semua SKU"
+                      : executeProviderBrands.length > 0
+                        ? `Paket data ${executeProviderBrands.join(" / ")} (sesuai nomor)`
+                        : "Paket data semua provider (prefix nomor tidak dikenali)"}
+                  </span>
+                  <label className="flex cursor-pointer items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={executeShowAllSku}
+                      onChange={(e) => setExecuteShowAllSku(e.target.checked)}
+                      className="accent-cyan-500"
+                    />
+                    Tampilkan semua SKU
+                  </label>
                 </div>
                 <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-slate-200 p-1.5">
                   {executeFilteredProducts.slice(0, 50).map((p) => {

@@ -18,5 +18,5 @@ export async function proxy(request: NextRequest) {
 export default proxy;
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|_next/webpack-hmr|favicon.ico).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|_next/webpack-hmr|favicon.ico|icon.png|apple-icon.png|logo-onlimo.png).*)"],
 };

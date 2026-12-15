@@ -39,7 +39,7 @@ export function NavSidebar({ username, role, onClose }: NavSidebarProps) {
     <div className="glass-strong flex h-full w-full flex-col rounded-3xl text-[#e6eaf5] no-print">
       <div className="flex h-16 items-center justify-between px-5 shrink-0">
         <Link href="/" onClick={onClose} aria-label="ONLIMO, ke Dashboard">
-          <Logo />
+          <Logo size={44} />
         </Link>
         {onClose && (
           <Button

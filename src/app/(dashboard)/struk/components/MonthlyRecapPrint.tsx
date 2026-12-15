@@ -113,7 +113,7 @@ export function MonthlyRecapPrint({
     });
 
   return (
-    <div className="report-page report-recap-page">
+    <div className="theme-light report-page report-recap-page">
       {/* Kop Surat Header - Full Width Kanan Kiri */}
       <div style={{ width: "100%", marginBottom: "18px" }}>
         <img

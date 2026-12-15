@@ -170,7 +170,7 @@ function PriceListContent() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Daftar Harga Produk"
+        title="Daftar Harga (HPP)"
         description="Katalog produk dan tarif modal (HPP) terbaru dari Digiflazz."
         badge={
           <Badge variant="secondary" className="tabular-nums">

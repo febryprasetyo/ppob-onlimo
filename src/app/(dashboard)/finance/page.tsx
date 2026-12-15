@@ -234,7 +234,7 @@ function FinancePageContent() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Modul Keuangan"
+        title="Deposit & Realisasi"
         description="Pengajuan anggaran deposit operasional dan laporan realisasi pengeluaran."
         actions={
           <Button onClick={() => setNewInvOpen(true)}>

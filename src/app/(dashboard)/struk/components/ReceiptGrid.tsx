@@ -59,7 +59,7 @@ export function ReceiptGrid({
   return (
     <>
       {pages.map((pageItems, pageIdx) => (
-        <div key={pageIdx} className="report-page report-receipts-page">
+        <div key={pageIdx} className="theme-light report-page report-receipts-page">
           {/* Header repeated on every page */}
           <div className="receipt-page-header">
             <div style={{ fontWeight: 800, fontSize: "14px", letterSpacing: "0.05em" }}>

@@ -363,7 +363,7 @@ export default function WaBlastPage() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="WhatsApp Blast"
+        title="Pesan WA Operator"
         description="Kirim pengumuman atau pengingat operasional secara massal ke operator stasiun."
         actions={
           <div className="flex flex-wrap items-center gap-2">

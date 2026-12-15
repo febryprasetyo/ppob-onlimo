@@ -17,10 +17,6 @@ import {
   Loader2,
   Calculator,
   ChevronRight,
-  Wifi,
-  Zap,
-  CreditCard,
-  Repeat,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
@@ -292,7 +288,6 @@ export function NewInvoiceDialog({
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="border-b border-slate-100 px-6 py-4">
           <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-blue-600" aria-hidden="true" />
             Buat Pengajuan Deposit
           </DialogTitle>
           <DialogDescription>
@@ -577,7 +572,6 @@ export function NewInvoiceDialog({
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
                 <div className="flex items-center justify-between py-3">
                   <div className="flex items-center gap-2.5">
-                    <Zap className="h-4 w-4 text-amber-600" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-medium text-slate-900">
                         Total Tagihan PLN
@@ -594,7 +588,6 @@ export function NewInvoiceDialog({
 
                 <div className="flex items-center justify-between py-3">
                   <div className="flex items-center gap-2.5">
-                    <Wifi className="h-4 w-4 text-blue-600" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-medium text-slate-900">
                         Total Paket Data Orbit
@@ -613,10 +606,6 @@ export function NewInvoiceDialog({
                 <div className="py-3 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <Repeat
-                        className="h-4 w-4 text-emerald-600"
-                        aria-hidden="true"
-                      />
                       <div>
                         <p className="text-sm font-medium text-slate-900">
                           Layanan Berkala (Non-Onlimo)
@@ -659,10 +648,6 @@ export function NewInvoiceDialog({
 
                 <div className="flex items-center justify-between py-3">
                   <div className="flex items-center gap-2.5">
-                    <CreditCard
-                      className="h-4 w-4 text-emerald-600"
-                      aria-hidden="true"
-                    />
                     <div>
                       <p className="text-sm font-medium text-slate-900">
                         Biaya Admin Bank

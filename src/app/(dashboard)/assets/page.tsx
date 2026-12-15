@@ -17,15 +17,9 @@ import {
 } from "@/components/ui/table";
 import {
   Plus,
-  Zap,
-  Wifi,
-  CheckCircle2,
   Loader2,
   Search,
-  MessageCircle,
   Database,
-  Pencil,
-  Phone,
 } from "lucide-react";
 import {
   Dialog,
@@ -373,7 +367,6 @@ function AssetsPageContent() {
                   </div>
                   {verifiedPln && (
                     <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                       <div className="min-w-0">
                         <p className="truncate font-semibold">
                           {formData.verified_name}
@@ -589,10 +582,6 @@ function AssetsPageContent() {
                         {asset.meter_number ? (
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <Zap
-                                className="h-3.5 w-3.5 text-amber-600 shrink-0"
-                                aria-hidden="true"
-                              />
                               <code className="font-mono text-xs font-medium text-slate-900">
                                 {asset.meter_number}
                               </code>
@@ -621,10 +610,6 @@ function AssetsPageContent() {
                         {asset.phone_number ? (
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <Wifi
-                                className="h-3.5 w-3.5 text-blue-600 shrink-0"
-                                aria-hidden="true"
-                              />
                               <code className="font-mono text-xs font-medium text-slate-900">
                                 {asset.phone_number}
                               </code>
@@ -662,10 +647,6 @@ function AssetsPageContent() {
                           className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-slate-100 transition-colors"
                           title="Klik untuk ubah nomor WhatsApp"
                         >
-                          <MessageCircle
-                            className="h-4 w-4 text-emerald-600 shrink-0"
-                            aria-hidden="true"
-                          />
                           <span
                             className={cn(
                               "font-mono text-xs",
@@ -693,7 +674,6 @@ function AssetsPageContent() {
                             })
                           }
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           Edit WA
                         </Button>
                       </TableCell>
@@ -743,7 +723,6 @@ function AssetsPageContent() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Phone className="h-4 w-4 text-blue-600" aria-hidden="true" />
               Edit Nomor Kontak WA
             </DialogTitle>
             <DialogDescription>

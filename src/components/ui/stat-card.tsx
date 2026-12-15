@@ -64,7 +64,7 @@ export function StatCard({
   title,
   value,
   subtitle,
-  icon: Icon,
+  // icon prop kept for API compatibility; intentionally not rendered (clean UI)
   tone = "default",
   className,
 }: StatCardProps) {
@@ -90,17 +90,6 @@ export function StatCard({
             {value}
           </div>
         </div>
-        {Icon && (
-          <div
-            className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-              styles.iconBox
-            )}
-            aria-hidden="true"
-          >
-            <Icon className="h-4.5 w-4.5" />
-          </div>
-        )}
       </div>
       {subtitle && (
         <p className={cn("mt-2 text-xs", styles.subtitle)}>{subtitle}</p>

@@ -2,7 +2,7 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Zap, Wifi } from "lucide-react";
+;
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AssetTable } from "@/components/asset-table";
@@ -33,11 +33,9 @@ export function DashboardTabs({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="pln">
-            <Zap className="h-4 w-4" aria-hidden="true" />
             Token Listrik ({assetsPln.length})
           </TabsTrigger>
           <TabsTrigger value="orbit">
-            <Wifi className="h-4 w-4" aria-hidden="true" />
             Internet Orbit ({assetsOrbit.length})
           </TabsTrigger>
         </TabsList>
@@ -48,7 +46,6 @@ export function DashboardTabs({
           <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-amber-600" aria-hidden="true" />
                 Daftar Aset Token Listrik
               </CardTitle>
               <CardDescription>
@@ -70,7 +67,6 @@ export function DashboardTabs({
           <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2">
-                <Wifi className="h-4 w-4 text-blue-600" aria-hidden="true" />
                 Daftar Aset Internet Orbit
               </CardTitle>
               <CardDescription>

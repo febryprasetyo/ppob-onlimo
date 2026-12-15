@@ -23,10 +23,7 @@ import {
 import {
   Loader2,
   Search,
-  Star,
   Check,
-  Package,
-  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RecurringGroup, RecurringProduct } from "./group-manager-dialog";
@@ -274,7 +271,6 @@ export function TargetFormDialog({
       <DialogContent className="sm:max-w-xl p-0 overflow-hidden max-h-[92vh] flex flex-col">
         <DialogHeader className="border-b border-slate-100 px-6 py-4">
           <DialogTitle className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-blue-600" aria-hidden="true" />
             {target ? "Edit Target Layanan Berkala" : "Tambah Target Layanan Berkala"}
           </DialogTitle>
           <DialogDescription>
@@ -367,7 +363,6 @@ export function TargetFormDialog({
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="flex items-center gap-1.5 text-slate-900">
-                <Package className="h-4 w-4 text-blue-600" aria-hidden="true" />
                 Paket / SKU Produk <span className="text-rose-600">*</span>
               </Label>
               <div className="flex items-center gap-1.5">
@@ -443,10 +438,6 @@ export function TargetFormDialog({
                           </span>
                           {isRec && (
                             <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                              <Star
-                                className="h-2.5 w-2.5 fill-amber-500 text-amber-500"
-                                aria-hidden="true"
-                              />
                               Rekomendasi
                             </span>
                           )}

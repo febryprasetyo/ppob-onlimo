@@ -12,25 +12,19 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
-  Zap,
-  Wifi,
   CheckCircle2,
   XCircle,
-  Copy,
   Loader2,
   Info,
-  Bug,
   ChevronDown,
   ChevronUp,
   ChevronRight,
   Clock,
-  AlertTriangle,
   RefreshCw,
   Download,
   Eye,
   PlayCircle,
   PauseCircle,
-  ListRestart,
 } from "lucide-react";
 import {
   Dialog,
@@ -586,14 +580,12 @@ export function AssetTable({ assets, type }: AssetTableProps) {
             >
               <DialogTrigger asChild>
                 <Button size="sm">
-                  <PlayCircle className="h-4 w-4" aria-hidden="true" />
                   Mulai Transaksi Massal
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-xl p-0 overflow-hidden">
                 <DialogHeader className="border-b border-slate-100 px-6 py-4">
                   <DialogTitle className="flex items-center gap-2">
-                    <ListRestart className="h-5 w-5 text-blue-600" aria-hidden="true" />
                     Transaksi Massal ({type})
                   </DialogTitle>
                   <DialogDescription>
@@ -801,11 +793,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                   </TableCell>
                   <TableCell>
                     <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">
-                      {type === "PLN" ? (
-                        <Zap className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-                      ) : (
-                        <Wifi className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-                      )}
                       <code className="font-mono text-xs font-medium text-slate-800">
                         {type === "PLN"
                           ? asset.meter_number
@@ -846,11 +833,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                           <Button size="sm">
                             {loading === asset.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            ) : type === "PLN" ? (
-                              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
+                            ) : null}
                             {type === "PLN"
                               ? "Topup Token"
                               : asset.default_sku?.includes("xl")
@@ -861,11 +844,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                         <DialogContent className="sm:max-w-md">
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
-                              {type === "PLN" ? (
-                                <Zap className="h-5 w-5 text-amber-600" aria-hidden="true" />
-                              ) : (
-                                <Wifi className="h-5 w-5 text-blue-600" aria-hidden="true" />
-                              )}
                               Pilih Produk
                             </DialogTitle>
                             <DialogDescription>
@@ -898,11 +876,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                                     )}
                                     aria-hidden="true"
                                   >
-                                    {type === "PLN" ? (
-                                      <Zap className="h-4 w-4" />
-                                    ) : (
-                                      <Wifi className="h-4 w-4" />
-                                    )}
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2">
@@ -1013,10 +986,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                         <span className="font-mono text-xl font-bold tracking-wider text-slate-900 break-all">
                           {tokenCode}
                         </span>
-                        <Copy
-                          className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-600"
-                          aria-hidden="true"
-                        />
                       </button>
                     ) : resultModal.status === "pending" ? (
                       <div className="flex items-center justify-center gap-2 py-2 text-amber-700 text-sm font-medium">
@@ -1025,7 +994,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                       </div>
                     ) : (
                       <div className="flex items-center justify-center gap-2 py-2 text-rose-700 text-sm font-medium">
-                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                         <span>Gagal mendapatkan token</span>
                       </div>
                     );
@@ -1124,7 +1092,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                   className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
                   <span className="flex items-center gap-2">
-                    <Bug className="h-3.5 w-3.5" aria-hidden="true" />
                     Response Log Server
                   </span>
                   {showDebug ? (
@@ -1170,7 +1137,6 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                     copyToClipboard(text);
                   }}
                 >
-                  <Copy className="h-4 w-4" aria-hidden="true" />
                   Salin
                 </Button>
                 <Button onClick={downloadReceipt} disabled={downloading}>

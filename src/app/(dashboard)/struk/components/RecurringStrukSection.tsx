@@ -3,12 +3,10 @@
 import { useState, useMemo } from "react";
 import {
   Search,
-  Printer,
   Receipt,
   Wallet,
   Layers,
   Eye,
-  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -313,14 +311,12 @@ export function RecurringStrukSection({
                 onClick={handlePrintGrid}
                 disabled={filteredData.length === 0}
               >
-                <Printer className="h-4 w-4" aria-hidden="true" />
                 Cetak Grid Struk
               </Button>
               <Button
                 onClick={handlePrintRecap}
                 disabled={filteredData.length === 0}
               >
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 Cetak Rekap Ringkas
               </Button>
             </div>

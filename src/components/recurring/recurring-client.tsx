@@ -42,19 +42,11 @@ import {
   AlertTriangle,
   Wallet,
   Search,
-  FolderKanban,
   Plus,
-  Play,
   Eye,
-  Pencil,
-  Power,
-  PowerOff,
-  CheckSquare,
   PlayCircle,
   PauseCircle,
-  ListRestart,
   Loader2,
-  Star,
   Check,
   RefreshCw,
 } from "lucide-react";
@@ -959,7 +951,6 @@ export function RecurringClient() {
                 size="sm"
                 onClick={() => setGroupDialogOpen(true)}
               >
-                <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
                 Kelola Grup
               </Button>
 
@@ -992,7 +983,6 @@ export function RecurringClient() {
               size="sm"
               onClick={handleSelectUnfilledThisMonth}
             >
-              <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
               Pilih Belum Diisi Bulan Ini
             </Button>
           </div>
@@ -1031,7 +1021,6 @@ export function RecurringClient() {
                   setIsBulkOpen(true);
                 }}
               >
-                <PlayCircle className="h-4 w-4" aria-hidden="true" />
                 Mulai Transaksi Massal
               </Button>
             </div>
@@ -1200,12 +1189,6 @@ export function RecurringClient() {
                                       : "border-slate-200 bg-white text-slate-700"
                                   )}
                                 >
-                                  {isRecSku && (
-                                    <Star
-                                      className="h-2.5 w-2.5 fill-amber-500 text-amber-500"
-                                      aria-hidden="true"
-                                    />
-                                  )}
                                   {target.default_sku}
                                 </Badge>
                                 <span className="text-xs font-semibold text-emerald-700 tabular-nums">
@@ -1228,7 +1211,6 @@ export function RecurringClient() {
                               onClick={() => handleOpenSkuEdit(target)}
                               className="shrink-0 text-slate-400 hover:text-blue-600"
                             >
-                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
                           </div>
                         </TableCell>
@@ -1268,7 +1250,6 @@ export function RecurringClient() {
                                 size="sm"
                                 onClick={() => handleOpenExecute(target)}
                               >
-                                <Play className="h-3.5 w-3.5" aria-hidden="true" />
                                 Isi Sekarang
                               </Button>
                             )}
@@ -1307,7 +1288,6 @@ export function RecurringClient() {
                                 setTargetDialogOpen(true);
                               }}
                             >
-                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                               Edit
                             </Button>
 
@@ -1324,18 +1304,10 @@ export function RecurringClient() {
                             >
                               {isActive ? (
                                 <>
-                                  <PowerOff
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
                                   Nonaktifkan
                                 </>
                               ) : (
                                 <>
-                                  <Power
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
                                   Aktifkan
                                 </>
                               )}
@@ -1426,10 +1398,6 @@ export function RecurringClient() {
                           </span>
                           {isRec && (
                             <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                              <Star
-                                className="h-2.5 w-2.5 fill-amber-500 text-amber-500"
-                                aria-hidden="true"
-                              />
                               Rekomendasi
                             </span>
                           )}
@@ -1570,12 +1538,6 @@ export function RecurringClient() {
                             <span className="font-mono font-semibold text-slate-900">
                               {p.buyer_sku_code}
                             </span>
-                            {isRec && (
-                              <Star
-                                className="h-3 w-3 fill-amber-500 text-amber-500"
-                                aria-hidden="true"
-                              />
-                            )}
                           </div>
                           <p className="truncate text-slate-600">
                             {p.product_name}
@@ -1626,7 +1588,6 @@ export function RecurringClient() {
         <DialogContent className="sm:max-w-xl p-0 overflow-hidden">
           <DialogHeader className="border-b border-slate-100 px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
-              <ListRestart className="h-5 w-5 text-blue-600" aria-hidden="true" />
               Transaksi Massal Layanan Berkala
             </DialogTitle>
             <DialogDescription>

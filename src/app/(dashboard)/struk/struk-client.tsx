@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { Receipt, Download, Loader2, Search, Zap, Wifi, Printer, Edit3, CalendarRange, CalendarClock } from "lucide-react";
+import { Receipt, Download, Loader2, Search, Printer } from "lucide-react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -687,7 +687,6 @@ export function StrukClient({
                         : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                     Daftar &amp; Struk
                   </button>
                   <button
@@ -700,7 +699,6 @@ export function StrukClient({
                         : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
                     Rekapan Bulanan
                   </button>
                 </div>
@@ -712,14 +710,12 @@ export function StrukClient({
                       onClick={() => handleOpenReview("table")}
                       disabled={filteredData.length === 0}
                     >
-                      <Printer className="h-4 w-4" aria-hidden="true" />
                       Cetak Tabel A4
                     </Button>
                     <Button
                       onClick={() => handleOpenReview("receipts")}
                       disabled={filteredData.length === 0}
                     >
-                      <Printer className="h-4 w-4" aria-hidden="true" />
                       Cetak Struk A4
                     </Button>
                   </>
@@ -736,15 +732,12 @@ export function StrukClient({
             <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
               <TabsList className="w-full sm:w-fit">
                 <TabsTrigger value="pln">
-                  <Zap className="h-4 w-4" aria-hidden="true" />
                   Listrik Prabayar
                 </TabsTrigger>
                 <TabsTrigger value="orbit">
-                  <Wifi className="h-4 w-4" aria-hidden="true" />
                   Paket Data Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
-                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
                   Layanan Berkala
                 </TabsTrigger>
               </TabsList>
@@ -780,15 +773,12 @@ export function StrukClient({
             <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
               <TabsList className="w-full sm:w-fit">
                 <TabsTrigger value="pln">
-                  <Zap className="h-4 w-4" aria-hidden="true" />
                   Listrik Prabayar
                 </TabsTrigger>
                 <TabsTrigger value="orbit">
-                  <Wifi className="h-4 w-4" aria-hidden="true" />
                   Paket Data Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
-                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
                   Layanan Berkala
                 </TabsTrigger>
               </TabsList>
@@ -1085,7 +1075,6 @@ export function StrukClient({
               <Card className="no-print">
                 <CardContent className="p-4 space-y-3">
                   <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    <Edit3 className="h-4 w-4 text-blue-600" aria-hidden="true" />
                     Keterangan Stasiun / Asset
                   </h4>
                   <Input
@@ -1118,7 +1107,6 @@ export function StrukClient({
         <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
           <DialogHeader className="border-b border-slate-100 px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
-              <Printer className="h-4 w-4 text-blue-600" aria-hidden="true" />
               Review Keterangan &amp; Cetak
             </DialogTitle>
             <DialogDescription>

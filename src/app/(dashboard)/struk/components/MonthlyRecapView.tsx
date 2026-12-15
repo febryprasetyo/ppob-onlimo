@@ -3,24 +3,14 @@
 import React, { useState, useMemo } from "react";
 import {
   CalendarRange,
-  Calendar,
-  Printer,
-  Download,
-  FileSpreadsheet,
   ChevronDown,
   ChevronUp,
-  Zap,
-  Wifi,
   Building2,
   CreditCard,
   Search,
-  ArrowRight,
   TrendingUp,
-  Layers,
-  CheckCircle2,
   Check,
   X,
-  RotateCcw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,7 +92,6 @@ function ExpandedMonthStationsTable({
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
           <span>
             Daftar Stasiun {monthLabel} ({stations.length} Transaksi)
           </span>
@@ -781,7 +770,6 @@ export function MonthlyRecapView({
         <CardHeader className="border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <CalendarRange className="h-4 w-4 text-blue-600" aria-hidden="true" />
               Filter Rentang Periode Bulan
             </CardTitle>
             <CardDescription>
@@ -917,10 +905,6 @@ export function MonthlyRecapView({
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <Calendar
-                    className="h-4 w-4 text-blue-600 mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">
@@ -948,7 +932,6 @@ export function MonthlyRecapView({
                     size="sm"
                     onClick={handleIncludeAllMonths}
                   >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     Aktifkan Semua
                   </Button>
                 )}
@@ -1019,18 +1002,12 @@ export function MonthlyRecapView({
 
             <div className="flex flex-wrap items-center gap-2 justify-end">
               <Button variant="outline" onClick={handleExportExcel}>
-                <FileSpreadsheet
-                  className="h-4 w-4 text-emerald-600"
-                  aria-hidden="true"
-                />
                 Export Excel (.xls)
               </Button>
               <Button variant="outline" onClick={handleExportCsv}>
-                <Download className="h-4 w-4" aria-hidden="true" />
                 CSV
               </Button>
               <Button onClick={handleTriggerPrint}>
-                <Printer className="h-4 w-4" aria-hidden="true" />
                 Cetak Rekapan
               </Button>
             </div>
@@ -1073,7 +1050,6 @@ export function MonthlyRecapView({
         <CardHeader className="border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-blue-600" aria-hidden="true" />
               Tabel Rekapan Pembelian Per Bulan
             </CardTitle>
             <CardDescription>

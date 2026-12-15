@@ -15,9 +15,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/components/ui/toast";
 import {
   Search,
-  Zap,
-  Save,
-  AlertCircle,
   Loader2,
 } from "lucide-react";
 import {
@@ -134,7 +131,6 @@ export function CheckPlnPanel() {
         <Card>
           <CardHeader className="border-b border-slate-100">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Zap className="h-4 w-4 text-amber-600" aria-hidden="true" />
               Cek ID Pelanggan / Nomor Meter
             </CardTitle>
             <CardDescription>
@@ -177,10 +173,6 @@ export function CheckPlnPanel() {
                 role="alert"
                 className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
               >
-                <AlertCircle
-                  className="h-4 w-4 mt-0.5 shrink-0 text-rose-600"
-                  aria-hidden="true"
-                />
                 <span>{error}</span>
               </div>
             )}
@@ -231,7 +223,6 @@ export function CheckPlnPanel() {
               <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
                 <DialogTrigger asChild>
                   <Button className="w-full">
-                    <Save className="h-4 w-4" aria-hidden="true" />
                     Simpan ke Database Aset
                   </Button>
                 </DialogTrigger>

@@ -3,16 +3,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
-  Zap, 
-  CheckCircle2, 
-  XCircle, 
   Copy, 
-  Info, 
-  Bug, 
   ChevronDown, 
   ChevronUp,
-  Ticket,
-  FlaskConical
 } from "lucide-react";
 import {
   Dialog,
@@ -64,7 +57,6 @@ export function TestPlnModal() {
         onClick={() => setOpen(true)}
         className="fixed bottom-8 right-8 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl shadow-2xl flex items-center gap-2 h-14 px-6 z-[100] border border-slate-700 active:scale-95 transition-all"
       >
-        <FlaskConical className="h-5 w-5 text-emerald-400" />
         <span className="font-black tracking-tight">Simulator Struk PLN</span>
       </Button>
 
@@ -76,14 +68,8 @@ export function TestPlnModal() {
             "p-8 text-center shrink-0 relative overflow-hidden",
             staticData.success ? "bg-emerald-600" : "bg-rose-600"
           )}>
-            <div className="absolute top-0 right-0 p-4 opacity-10">
-              <Zap className="h-24 w-24 text-white" />
-            </div>
             
             <div className="flex justify-center mb-4 relative z-10">
-              <div className="bg-white p-3 rounded-full shadow-lg shadow-black/10 animate-in zoom-in duration-500">
-                <CheckCircle2 className="h-10 w-10 text-emerald-600" />
-              </div>
             </div>
             <h2 className="text-2xl font-black text-white relative z-10">{staticData.title}</h2>
             <p className="text-white/80 font-bold text-sm mt-1 relative z-10">{staticData.station_name}</p>
@@ -95,7 +81,6 @@ export function TestPlnModal() {
               {/* Token Display */}
               <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[24px] p-6 space-y-4 text-center">
                 <div className="flex items-center justify-center gap-2 text-slate-400">
-                  <Ticket className="h-4 w-4" />
                   <span className="text-[10px] font-black uppercase tracking-widest">Nomor Token Listrik</span>
                 </div>
                 <div className="relative">
@@ -136,7 +121,6 @@ export function TestPlnModal() {
 
               {/* Status Message */}
               <div className="bg-emerald-50 text-emerald-800 p-4 rounded-2xl flex gap-3 items-start">
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
                 <p className="text-xs font-bold leading-relaxed">{staticData.message}</p>
               </div>
 
@@ -147,7 +131,6 @@ export function TestPlnModal() {
                   className="flex items-center justify-between w-full hover:bg-slate-50 p-3 rounded-xl transition-colors group border border-transparent hover:border-slate-100"
                 >
                   <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-blue-500">
-                    <Bug className="h-3 w-3" />
                     Simulated API Response
                   </div>
                   {showDebug ? <ChevronUp className="h-3 w-3 text-slate-400" /> : <ChevronDown className="h-3 w-3 text-slate-400" />}

@@ -6,8 +6,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Server,
   MessageSquare,
-  Database,
-  TrendingUp,
 } from "lucide-react";
 
 interface SystemStatus {
@@ -101,7 +99,6 @@ export function SystemMetrics() {
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Database className="h-4 w-4 text-blue-600" aria-hidden="true" />
             <span>Total Stasiun</span>
           </div>
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
@@ -120,7 +117,6 @@ export function SystemMetrics() {
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <TrendingUp className="h-4 w-4 text-amber-600" aria-hidden="true" />
             <span>Performa 24 Jam</span>
           </div>
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">

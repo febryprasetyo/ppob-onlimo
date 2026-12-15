@@ -24,23 +24,11 @@ import {
 import {
   Send,
   Users,
-  MessageSquare,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Search,
-  Zap,
-  Wifi,
   RefreshCw,
   Clock,
   Check,
-  AlertTriangle,
-  ArrowRight,
-  ArrowLeft,
-  PhoneCall,
-  CheckSquare,
-  Square,
-  Info,
 } from "lucide-react";
 import {
   Dialog,
@@ -368,21 +356,18 @@ export default function WaBlastPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="tabular-nums">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
               {contacts.length} Stasiun
             </Badge>
             <Badge
               variant="outline"
               className="bg-emerald-50 text-emerald-700 border-emerald-200 tabular-nums"
             >
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
               {contactsWithWaCount} Ada WA
             </Badge>
             <Badge
               variant="outline"
               className="bg-blue-50 text-blue-700 border-blue-200 tabular-nums"
             >
-              <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
               {validSelectedRecipients.length} Terpilih
             </Badge>
           </div>
@@ -450,10 +435,6 @@ export default function WaBlastPage() {
             <Card>
               <CardHeader className="border-b border-slate-100">
                 <CardTitle className="flex items-center gap-2">
-                  <MessageSquare
-                    className="h-4 w-4 text-blue-600"
-                    aria-hidden="true"
-                  />
                   Susun Pesan Broadcast
                 </CardTitle>
                 <CardDescription>
@@ -535,7 +516,6 @@ export default function WaBlastPage() {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 pt-4">
                   <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                     Variabel akan terisi otomatis sesuai data tiap stasiun.
                   </p>
                   <Button
@@ -543,7 +523,6 @@ export default function WaBlastPage() {
                     disabled={!message.trim()}
                   >
                     Pilih Kontak Stasiun
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </CardContent>
@@ -628,7 +607,6 @@ export default function WaBlastPage() {
                   size="sm"
                   onClick={handleSelectAll}
                 >
-                  <CheckSquare className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   Pilih Semua (
                   {
                     filteredContacts.filter((c) => Boolean(c.operator_wa))
@@ -642,7 +620,6 @@ export default function WaBlastPage() {
                   size="sm"
                   onClick={handleDeselectAll}
                 >
-                  <Square className="h-4 w-4 text-rose-600" aria-hidden="true" />
                   Batalkan Pilihan
                 </Button>
               </div>
@@ -804,7 +781,6 @@ export default function WaBlastPage() {
                                   variant="outline"
                                   className="bg-amber-50 text-amber-800 border-amber-200"
                                 >
-                                  <Zap className="h-3 w-3" aria-hidden="true" />
                                   PLN
                                 </Badge>
                               )}
@@ -813,7 +789,6 @@ export default function WaBlastPage() {
                                   variant="outline"
                                   className="bg-blue-50 text-blue-700 border-blue-200"
                                 >
-                                  <Wifi className="h-3 w-3" aria-hidden="true" />
                                   Orbit
                                 </Badge>
                               )}
@@ -865,7 +840,6 @@ export default function WaBlastPage() {
                   variant="outline"
                   onClick={() => setCurrentStep(1)}
                 >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Kembali ke Pesan
                 </Button>
                 <span className="text-sm text-slate-600">
@@ -881,7 +855,6 @@ export default function WaBlastPage() {
                 disabled={validSelectedRecipients.length === 0}
               >
                 Lanjut ke Konfirmasi
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </CardContent>
@@ -984,7 +957,6 @@ export default function WaBlastPage() {
                     onClick={() => setCurrentStep(2)}
                     disabled={isSending}
                   >
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     Ubah Kontak
                   </Button>
 
@@ -995,9 +967,7 @@ export default function WaBlastPage() {
                   >
                     {isSending ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                    )}
+                    ) : null}
                     {isSending ? "Mengirim..." : "Kirim Pesan Sekarang"}
                   </Button>
                 </div>
@@ -1118,10 +1088,6 @@ export default function WaBlastPage() {
           </div>
 
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <AlertTriangle
-              className="h-4 w-4 text-amber-600 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
             <p>
               Pastikan layanan WhatsApp Gateway (WAHA) berstatus aktif sebelum mengirim.
             </p>
@@ -1147,10 +1113,6 @@ export default function WaBlastPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2
-                className="h-5 w-5 text-emerald-600"
-                aria-hidden="true"
-              />
               Pengiriman Broadcast Selesai
             </DialogTitle>
             <DialogDescription>

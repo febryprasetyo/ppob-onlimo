@@ -8,19 +8,14 @@ import {
   Zap,
   Globe,
   Search,
-  CheckCircle2,
-  XCircle,
   RefreshCw,
-  ArrowRight,
   ShieldCheck,
   AlertCircle,
-  FileSpreadsheet,
   Upload,
   Receipt,
   Eye,
   Check,
   X,
-  Database,
 } from "lucide-react";
 import {
   Card,
@@ -545,10 +540,6 @@ export default function TopupMerchantPage() {
             className="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
           >
             <div className="flex items-center gap-2.5">
-              <AlertCircle
-                className="h-4 w-4 text-rose-600 shrink-0"
-                aria-hidden="true"
-              />
               <span>{errorMessage}</span>
             </div>
             <button
@@ -567,7 +558,6 @@ export default function TopupMerchantPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.id;
-              const Icon = cat.icon;
               return (
                 <button
                   key={cat.id}
@@ -580,17 +570,6 @@ export default function TopupMerchantPage() {
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
                   )}
                 >
-                  <div
-                    className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-                      isSelected
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-100 text-slate-600"
-                    )}
-                    aria-hidden="true"
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
                       {cat.name}
@@ -1059,7 +1038,6 @@ export default function TopupMerchantPage() {
               <Card>
                 <CardHeader className="border-b border-slate-100">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Receipt className="h-4 w-4 text-blue-600" aria-hidden="true" />
                     Ringkasan Kasir
                   </CardTitle>
                   <CardDescription>
@@ -1157,7 +1135,6 @@ export default function TopupMerchantPage() {
                     className="w-full"
                   >
                     <span>Proses Transaksi</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </CardContent>
               </Card>
@@ -1406,10 +1383,6 @@ export default function TopupMerchantPage() {
             <Card>
               <CardHeader className="border-b border-slate-100">
                 <CardTitle className="flex items-center gap-2">
-                  <RefreshCw
-                    className="h-5 w-5 text-blue-600"
-                    aria-hidden="true"
-                  />
                   Sinkronisasi Otomatis dari Digiflazz
                 </CardTitle>
                 <CardDescription>
@@ -1440,13 +1413,6 @@ export default function TopupMerchantPage() {
                     disabled={syncingCatalog !== null}
                     className="flex-1"
                   >
-                    <Database
-                      className={cn(
-                        "h-4 w-4",
-                        syncingCatalog === "local_cache" && "animate-pulse"
-                      )}
-                      aria-hidden="true"
-                    />
                     {syncingCatalog === "local_cache"
                       ? "Memproses..."
                       : "Sinkronkan dari Daftar Harga Tersimpan"}
@@ -1464,17 +1430,6 @@ export default function TopupMerchantPage() {
                     )}
                   >
                     <div className="flex items-center gap-2 font-semibold">
-                      {syncResult.success ? (
-                        <CheckCircle2
-                          className="h-4 w-4 text-emerald-600 shrink-0"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-4 w-4 text-rose-600 shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
                       <span>
                         {syncResult.message ||
                           syncResult.error ||
@@ -1504,10 +1459,6 @@ export default function TopupMerchantPage() {
             <Card>
               <CardHeader className="border-b border-slate-100">
                 <CardTitle className="flex items-center gap-2">
-                  <FileSpreadsheet
-                    className="h-5 w-5 text-blue-600"
-                    aria-hidden="true"
-                  />
                   Impor &amp; Sinkronisasi Katalog Topup
                 </CardTitle>
                 <CardDescription>
@@ -1516,10 +1467,6 @@ export default function TopupMerchantPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
-                  <Upload
-                    className="h-8 w-8 text-slate-400 mx-auto"
-                    aria-hidden="true"
-                  />
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
                       Pilih File CSV Katalog
@@ -1565,17 +1512,6 @@ export default function TopupMerchantPage() {
                     )}
                   >
                     <div className="flex items-center gap-2 font-semibold">
-                      {importResult.success ? (
-                        <CheckCircle2
-                          className="h-4 w-4 text-emerald-600"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-4 w-4 text-rose-600"
-                          aria-hidden="true"
-                        />
-                      )}
                       <span>
                         {importResult.message ||
                           (importResult.success

@@ -49,7 +49,7 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-[420px]">
         <Card className="glass-strong rounded-[28px] shadow-[0_30px_80px_rgba(0,0,0,.45)] backdrop-blur-2xl">
           <CardHeader className="space-y-5 pt-2">
-            <Logo size={38} />
+            <Logo size={56} />
             <div className="space-y-1.5">
               <CardTitle className="font-display text-[28px] font-semibold">Masuk ke Akun</CardTitle>
               <CardDescription className="text-[#94a3c8]">Pusat kendali transaksi PPOB Anda.</CardDescription>

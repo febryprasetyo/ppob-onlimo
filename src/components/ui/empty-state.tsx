@@ -1,5 +1,5 @@
 import * as React from "react";
-import { LucideIcon, Inbox } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
@@ -11,7 +11,6 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon: Icon = Inbox,
   title,
   description,
   action,
@@ -24,12 +23,6 @@ export function EmptyState({
         className
       )}
     >
-      <div
-        className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400"
-        aria-hidden="true"
-      >
-        <Icon className="h-5 w-5" />
-      </div>
       <p className="text-sm font-semibold text-slate-900">{title}</p>
       {description && (
         <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>

@@ -23,11 +23,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CreditCard,
   Plus,
-  TrendingUp,
   FileText,
   Eye,
-  CheckCircle,
-  Download,
   Zap,
   Wifi,
   Repeat,
@@ -251,11 +248,9 @@ function FinancePageContent() {
       >
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="deposit">
-            <CreditCard className="h-4 w-4" aria-hidden="true" />
             Pengajuan Deposit
           </TabsTrigger>
           <TabsTrigger value="realization">
-            <TrendingUp className="h-4 w-4" aria-hidden="true" />
             Laporan Realisasi
           </TabsTrigger>
         </TabsList>
@@ -331,7 +326,6 @@ function FinancePageContent() {
                                   className="bg-emerald-600 hover:bg-emerald-700 text-white"
                                   onClick={() => setConfirmPayInvoice(inv)}
                                 >
-                                  <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
                                   Tandai Lunas
                                 </Button>
                               )}
@@ -416,7 +410,6 @@ function FinancePageContent() {
                 onClick={handleExportCsv}
                 disabled={!report || !report.details?.length}
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
                 Export Report (CSV)
               </Button>
             </CardContent>

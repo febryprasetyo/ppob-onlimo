@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, RefreshCw, AlertCircle, Tag, X } from "lucide-react";
+import { Search, RefreshCw, Tag, X  } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -277,7 +277,6 @@ function PriceListContent() {
           role="alert"
           className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
         >
-          <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}

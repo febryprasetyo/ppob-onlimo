@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Eye, RefreshCw, Search, Loader2 } from "lucide-react";
+import { Eye, RefreshCw, Search, Loader2  } from "lucide-react";
 import { ReceiptModal } from "./receipt-modal";
 import { Input } from "@/components/ui/input";
 import {
@@ -337,10 +337,6 @@ export function RecurringHistoryTable({
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-900 hover:border-blue-400 hover:bg-blue-50 break-all text-left"
                         >
                           <span>{trx.sn_ref}</span>
-                          <Copy
-                            className="h-3 w-3 shrink-0 text-slate-400"
-                            aria-hidden="true"
-                          />
                         </button>
                       ) : (
                         <span className="text-xs text-slate-500 break-words">

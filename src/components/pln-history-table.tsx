@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Copy, Send, RefreshCw, Eye, Search, Loader2 } from "lucide-react";
+import { RefreshCw, Eye, Search, Loader2   } from "lucide-react";
 import { ReceiptModal } from "./receipt-modal";
 import { Input } from "@/components/ui/input";
 import {
@@ -295,10 +295,6 @@ export function PlnHistoryTable({
                             className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-sm font-semibold text-slate-900 transition-colors hover:border-blue-400 hover:bg-blue-50"
                           >
                             <span>{tokenCode.trim()}</span>
-                            <Copy
-                              className="h-3.5 w-3.5 text-slate-400"
-                              aria-hidden="true"
-                            />
                           </button>
                           {tokenDetails && (
                             <p className="text-xs text-slate-500 break-words whitespace-normal">
@@ -358,9 +354,7 @@ export function PlnHistoryTable({
                               />
                             ) : isWaSent ? (
                               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
+                            ) : null}
                             {isWaSent ? "Kirim Ulang" : "Kirim WA"}
                           </Button>
                         )}

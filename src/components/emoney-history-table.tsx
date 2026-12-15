@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Wallet, Clock } from "lucide-react";
+import { Search, Clock  } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -179,12 +179,6 @@ export function EmoneyHistoryTable({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2.5">
-                      <div
-                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 shrink-0"
-                        aria-hidden="true"
-                      >
-                        <Wallet className="h-4 w-4" />
-                      </div>
                       <div>
                         <p className="font-semibold text-slate-900">
                           {item.brand}

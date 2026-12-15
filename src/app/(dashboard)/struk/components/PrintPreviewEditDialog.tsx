@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Printer, RotateCcw, Eye, Pencil, Calculator } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -163,7 +163,6 @@ export function PrintPreviewEditDialog({
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pr-8">
             <div>
               <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Printer className="h-4 w-4 text-blue-600" aria-hidden="true" />
                 Preview &amp; Edit Cetak A4 Portrait
               </DialogTitle>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -187,7 +186,6 @@ export function PrintPreviewEditDialog({
                   </>
                 ) : (
                   <>
-                    <Pencil className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                     Mode Edit
                   </>
                 )}
@@ -200,7 +198,6 @@ export function PrintPreviewEditDialog({
                 onClick={mode === "table" ? handleRecalcSummaryTotal : handleRecalcRecapTotal}
                 title="Hitung ulang total dari nominal baris yang sudah diedit"
               >
-                <Calculator className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                 Hitung Ulang Total
               </Button>
 
@@ -211,7 +208,6 @@ export function PrintPreviewEditDialog({
                 onClick={onReset}
                 className="hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset
               </Button>
 
@@ -220,7 +216,6 @@ export function PrintPreviewEditDialog({
                 size="sm"
                 onClick={onPrint}
               >
-                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                 Cetak / Simpan PDF
               </Button>
             </div>

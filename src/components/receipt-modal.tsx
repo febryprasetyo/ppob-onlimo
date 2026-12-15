@@ -4,14 +4,11 @@ import { useRef, useState } from "react";
 import {
   CheckCircle2,
   XCircle,
-  Copy,
   Loader2,
   Info,
-  Bug,
   ChevronDown,
   ChevronUp,
   Clock,
-  AlertTriangle,
   Image as ImageIcon,
 } from "lucide-react";
 import {
@@ -173,10 +170,6 @@ export function ReceiptModal({
                       <span className="font-mono text-xl font-bold tracking-wider text-slate-900 break-all">
                         {tokenCode}
                       </span>
-                      <Copy
-                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-600"
-                        aria-hidden="true"
-                      />
                     </button>
                   ) : status === "pending" ? (
                     <div className="flex items-center justify-center gap-2 py-2 text-amber-700 text-sm font-medium">
@@ -185,7 +178,6 @@ export function ReceiptModal({
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-2 py-2 text-rose-700 text-sm font-medium">
-                      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                       <span>Gagal mendapatkan token</span>
                     </div>
                   );
@@ -317,7 +309,6 @@ export function ReceiptModal({
                 className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2">
-                  <Bug className="h-3.5 w-3.5" aria-hidden="true" />
                   Inquiry Debug Response
                 </span>
                 {showDebug ? (
@@ -368,7 +359,6 @@ export function ReceiptModal({
                   copyToClipboard(text);
                 }}
               >
-                <Copy className="h-4 w-4" aria-hidden="true" />
                 Copy Teks
               </Button>
               <Button onClick={downloadReceipt} disabled={downloading}>

@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Copy, Eye, Send, RefreshCw, Search, Loader2 } from "lucide-react";
+import { Eye, RefreshCw, Search, Loader2   } from "lucide-react";
 import { ReceiptModal } from "./receipt-modal";
 import { Input } from "@/components/ui/input";
 import {
@@ -347,7 +347,6 @@ export function HistoryTable({
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-900 hover:border-blue-400"
                         >
                           <span>{trx.token_sn}</span>
-                          <Copy className="h-3 w-3 text-slate-400" aria-hidden="true" />
                         </button>
                       ) : (
                         <span className="text-slate-400">—</span>
@@ -423,9 +422,7 @@ export function HistoryTable({
                             />
                           ) : trx.wa_sent_at ? (
                             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
+                          ) : null}
                           {trx.wa_sent_at ? "Kirim Ulang" : "Kirim WA"}
                         </Button>
                       )}

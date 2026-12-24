@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
-import { getDigiflazzBalance } from "@/lib/digiflazzHelper";
+// import { getDigiflazzBalance } from "@/lib/digiflazzHelper";
 import { getSession } from "@/lib/auth";
 
 export async function GET() {
@@ -19,22 +19,17 @@ export async function GET() {
   }
 
   try {
-    const balance = await getDigiflazzBalance();
+    // TEMPORARY: Override saldo dashboard sementara tanpa memanggil API Digiflazz
+    const balance = 2579952;
+    // const balance = await getDigiflazzBalance();
 
-    // unbilled_total: Onlimo-only (Sum of price where status = 'SUCCESS' AND is_billed = false)
-    const [unbilledPln, unbilledOrbit] = await Promise.all([
-      db("trx_pln")
-        .where({ status: "SUCCESS", is_billed: false })
-        .sum("price as total")
-        .first(),
-      db("trx_orbit")
-        .where({ status: "SUCCESS", is_billed: false })
-        .sum("price as total")
-        .first(),
-    ]);
+    // unbilled_total: Total pengajuan invoice yang masih berstatus UNPAID (sinkron dengan halaman Finance)
+    const unpaidInvoices = await db("invoices")
+      .where({ status: "UNPAID" })
+      .sum("total_amount as total")
+      .first();
 
-    const totalUnbilled =
-      (Number(unbilledPln?.total) || 0) + (Number(unbilledOrbit?.total) || 0);
+    const totalUnbilled = Number(unpaidInvoices?.total) || 0;
 
     // monthly_spending: Sum of price where status = 'SUCCESS' in current month
     const startOfMonth = new Date();

@@ -115,6 +115,7 @@ export class DigiflazzSupplierAdapter implements SupplierAdapter {
   }): Promise<BillInquiryResult> {
     const cleanCustomerNo = customerNo.trim();
     const sign = this.generateSign(refId);
+    const INQUIRY_TIMEOUT_MS = 20000;
 
     const payload: any = {
       commands: "inq-pasca",
@@ -133,15 +134,76 @@ export class DigiflazzSupplierAdapter implements SupplierAdapter {
       payload.testing = true;
     }
 
+    const startedAt = Date.now();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), INQUIRY_TIMEOUT_MS);
+
+    console.log(
+      "[Digiflazz Inq-Pasca] Request:",
+      JSON.stringify({
+        refId,
+        sku,
+        customerNo: cleanCustomerNo,
+        amount: payload.amount ?? null,
+        isProd: IS_PROD,
+      })
+    );
+
     try {
       const response = await fetch("https://api.digiflazz.com/v1/transaction", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
-      const resJson = await response.json();
+      const rawText = await response.text();
+      let resJson: any;
+      try {
+        resJson = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        console.error(
+          "[Digiflazz Inq-Pasca] Non-JSON Response:",
+          JSON.stringify({
+            refId,
+            sku,
+            httpStatus: response.status,
+            durationMs: Date.now() - startedAt,
+            bodyPreview: rawText.slice(0, 300),
+          })
+        );
+        throw new Error(`Respons supplier tidak valid (HTTP ${response.status})`);
+      }
+
+      if (!response.ok && !resJson?.data) {
+        console.error(
+          "[Digiflazz Inq-Pasca] HTTP Error Response:",
+          JSON.stringify({
+            refId,
+            sku,
+            httpStatus: response.status,
+            durationMs: Date.now() - startedAt,
+            message: resJson?.message || rawText.slice(0, 300),
+          })
+        );
+        throw new Error(resJson?.message || `Supplier mengembalikan HTTP ${response.status}`);
+      }
+
       const data = resJson.data || {};
+      const durationMs = Date.now() - startedAt;
+
+      console.log(
+        "[Digiflazz Inq-Pasca] Response:",
+        JSON.stringify({
+          refId,
+          sku,
+          httpStatus: response.status,
+          durationMs,
+          rc: data.rc,
+          status: data.status,
+          message: data.message || resJson.message,
+        })
+      );
 
       // Check success
       const isSuccess = data.rc === "00" || data.status === "Sukses" || data.status === "Success";
@@ -177,10 +239,15 @@ export class DigiflazzSupplierAdapter implements SupplierAdapter {
       }
 
       if (!isSuccess) {
+        const rawMessage = data.message || resJson.message || "Gagal memeriksa tagihan";
+        const message =
+          data.rc && !String(rawMessage).includes("RC:")
+            ? `${rawMessage} (RC: ${data.rc})`
+            : rawMessage;
         return {
           success: false,
           rc: data.rc,
-          message: data.message || resJson.message || "Gagal memeriksa tagihan",
+          message,
           customer_no: cleanCustomerNo,
           customer_name: "",
           price: 0,
@@ -204,8 +271,20 @@ export class DigiflazzSupplierAdapter implements SupplierAdapter {
         raw: resJson,
       };
     } catch (error: any) {
-      console.error("[Digiflazz Inq-Pasca] Error:", error);
+      const durationMs = Date.now() - startedAt;
+      if (error?.name === "AbortError") {
+        console.error(
+          "[Digiflazz Inq-Pasca] Timeout:",
+          JSON.stringify({ refId, sku, durationMs, timeoutMs: INQUIRY_TIMEOUT_MS })
+        );
+        throw new Error(
+          "Waktu tunggu inquiry ke Digiflazz habis (timeout 20 detik). Seller sedang lambat atau gangguan, silakan coba lagi atau gunakan mode Nominal Tetap."
+        );
+      }
+      console.error("[Digiflazz Inq-Pasca] Error:", { refId, sku, durationMs, error: error?.message || error });
       throw new Error(error.message || "Gagal menghubungi supplier");
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

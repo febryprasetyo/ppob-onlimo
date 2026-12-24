@@ -28,6 +28,8 @@ export async function POST(req: Request) {
       data: {
         inquiry_id: result.inquiry.id,
         supplier_ref_id: result.inquiry.supplier_ref_id,
+        category: result.inquiry.category,
+        sku: result.inquiry.sku,
         customer_target: result.inquiry.customer_target,
         customer_name: result.inquiry.customer_name,
         input_amount: result.inquiry.input_amount,
@@ -44,6 +46,8 @@ export async function POST(req: Request) {
     });
   } catch (error: any) {
     console.error("Bill Inquiry API Error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Gagal melakukan inquiry tagihan" }, { status: 400 });
+    const errorMessage = error?.message || "Gagal melakukan inquiry tagihan";
+    const status = /timeout/i.test(errorMessage) ? 504 : 400;
+    return NextResponse.json({ success: false, error: errorMessage }, { status });
   }
 }

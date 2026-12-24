@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
-import { getDigiflazzBalance } from "@/lib/digiflazzHelper";
+// import { getDigiflazzBalance } from "@/lib/digiflazzHelper";
 
 export async function GET() {
   try {
     // 1. Check Digiflazz Connection
-    let digiflazzStatus = "ONLINE";
-    let digiflazzBalance = 0;
-    try {
-      digiflazzBalance = await getDigiflazzBalance();
-    } catch (error) {
-      digiflazzStatus = "OFFLINE";
-    }
+    // TEMPORARY: Override saldo sementara tanpa memanggil API Digiflazz
+    const digiflazzStatus = "ONLINE";
+    const digiflazzBalance = 2579952;
+    // let digiflazzStatus = "ONLINE";
+    // let digiflazzBalance = 0;
+    // try {
+    //   digiflazzBalance = await getDigiflazzBalance();
+    // } catch (error) {
+    //   digiflazzStatus = "OFFLINE";
+    // }
 
     // 2. Check WAHA Connection (Simple ping/config check)
     const WAHA_URL = process.env.WAHA_URL;

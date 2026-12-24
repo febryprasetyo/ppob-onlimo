@@ -185,6 +185,10 @@ export class TopupOrchestrator {
       throw new Error("Produk tidak ditemukan atau tidak aktif");
     }
 
+    if (product.flow_type !== "POSTPAID") {
+      throw new Error("Produk ini adalah produk prabayar nominal tetap. Gunakan alur transaksi prabayar langsung.");
+    }
+
     // Check limits for variable nominal
     if (product.nominal_type === "VARIABLE" && product.category === "EMONEY") {
       if (!amount || amount <= 0) {

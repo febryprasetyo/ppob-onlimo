@@ -15,24 +15,44 @@ echo "🚀 Starting Deployment Process..."
 # npm install
 
 # 2. Build the application
+# "next build" overwrites .next while the old server is still using it. Until
+# PM2 restarts, changed pages fail in the browser with "Application error: a
+# client-side exception has occurred". So never run a bare "npm run build" on
+# the server, and put the previous build back if this one fails.
+BACKUP_DIR=".next-backup"
+rm -rf "$BACKUP_DIR"
+if [ -d .next ]; then
+    cp -a .next "$BACKUP_DIR"
+fi
+
 echo "🏗️ Building the application..."
-npm run build
+if ! npm run build; then
+    echo "❌ Build failed. Restoring the previous build; the running app is not restarted."
+    if [ -d "$BACKUP_DIR" ]; then
+        rm -rf .next
+        mv "$BACKUP_DIR" .next
+    fi
+    exit 1
+fi
+rm -rf "$BACKUP_DIR"
 
 # 3. Handle PM2 Process
 APP_NAME="ppob"
 POLLER_NAME="ppob-poller"
 
-if pm2 list | grep -q "$APP_NAME"; then
+# "pm2 describe" matches the exact name; grepping "pm2 list" for "ppob" also
+# matches "ppob-poller".
+if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
     echo "♻️ Restarting existing PM2 process: $APP_NAME..."
-    pm2 restart $APP_NAME
+    pm2 restart "$APP_NAME"
 else
     echo "🆕 Starting new PM2 process: $APP_NAME..."
     pm2 start npm --name "$APP_NAME" -- start
 fi
 
-if pm2 list | grep -q "$POLLER_NAME"; then
+if pm2 describe "$POLLER_NAME" > /dev/null 2>&1; then
     echo "♻️ Restarting existing PM2 process: $POLLER_NAME..."
-    pm2 restart $POLLER_NAME
+    pm2 restart "$POLLER_NAME"
 else
     echo "🆕 Starting new PM2 process: $POLLER_NAME..."
     pm2 start scripts/pending-poller.js --name "$POLLER_NAME"

@@ -81,11 +81,11 @@ export async function GET(req: Request) {
     const monthStr = String(monthNum).padStart(2, "0");
     const yearStr = String(yearNum);
     const lastDay = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
-    const startTs = `${yearStr}-${monthStr}-01 00:00:00`;
+    const startTs = `${yearStr}-${monthStr}-01 00:00:00+07:00`;
     const endTs = `${yearStr}-${monthStr}-${String(lastDay).padStart(
       2,
       "0"
-    )} 23:59:59`;
+    )} 23:59:59.999+07:00`;
 
     const includeOnlimo = scope === "all" || scope === "onlimo";
     const includeRecurring = scope === "all" || scope === "recurring";

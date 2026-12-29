@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getBookYear } from "@/lib/book-year";
 
 export async function GET(req: Request) {
   let session = null;
@@ -205,7 +206,7 @@ export async function GET(req: Request) {
         title: `${t.nama_stasiun} (${t.ref_id})`,
         subtitle: `Token PLN • Rp ${Number(t.price || 0).toLocaleString("id-ID")}`,
         status: t.status,
-        href: `/history?tab=pln&q=${encodeURIComponent(t.ref_id)}`,
+        href: `/history?tab=pln&year=${getBookYear(t.created_at)}&q=${encodeURIComponent(t.ref_id)}`,
         createdAt: t.created_at,
       })),
       ...orbitTrx.map((t) => ({
@@ -213,7 +214,7 @@ export async function GET(req: Request) {
         title: `${t.nama_stasiun} (${t.ref_id})`,
         subtitle: `Internet Orbit • Rp ${Number(t.price || 0).toLocaleString("id-ID")}`,
         status: t.status,
-        href: `/history?tab=orbit&q=${encodeURIComponent(t.ref_id)}`,
+        href: `/history?tab=orbit&year=${getBookYear(t.created_at)}&q=${encodeURIComponent(t.ref_id)}`,
         createdAt: t.created_at,
       })),
       ...recurringTrx.map((t) => ({
@@ -223,7 +224,7 @@ export async function GET(req: Request) {
           t.price || 0
         ).toLocaleString("id-ID")}`,
         status: t.status,
-        href: `/history?tab=recurring&q=${encodeURIComponent(t.ref_id)}`,
+        href: `/history?tab=recurring&year=${getBookYear(t.created_at)}&q=${encodeURIComponent(t.ref_id)}`,
         createdAt: t.created_at,
       })),
     ]

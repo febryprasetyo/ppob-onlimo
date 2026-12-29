@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getBookYear, getClosing } from "@/lib/book-year";
 import { getDigiflazzSign } from "@/lib/digiflazz-signer";
 import { DIGIFLAZZ_CONFIG } from "@/lib/digiflazz-config";
 import { parseDigiflazzStatus } from "@/lib/recurring-helper";
@@ -79,6 +80,13 @@ export async function GET(req: Request) {
         });
       }
 
+      if (trx.status !== "PENDING" && (await getClosing(getBookYear(trx.created_at)))) {
+        return NextResponse.json(
+          { error: "Tahun buku transaksi ini sudah ditutup" },
+          { status: 409 }
+        );
+      }
+
       const sign = getDigiflazzSign(refId);
       const payload = {
         username: DIGIFLAZZ_CONFIG.username,
@@ -152,6 +160,13 @@ export async function GET(req: Request) {
     }
 
     // Always fetch latest from Digiflazz for "PENDING"
+    if (trx.status !== "PENDING" && (await getClosing(getBookYear(trx.created_at)))) {
+      return NextResponse.json(
+        { error: "Tahun buku transaksi ini sudah ditutup" },
+        { status: 409 }
+      );
+    }
+
     const sign = getDigiflazzSign(refId);
     const payload = {
       username: DIGIFLAZZ_CONFIG.username,

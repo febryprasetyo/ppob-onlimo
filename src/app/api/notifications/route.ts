@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getBookYear } from "@/lib/book-year";
 
 export interface OperationalNotification {
   id: string;
@@ -121,7 +122,7 @@ export async function GET() {
           ? `Transaksi PLN Gagal: ${trx.nama_stasiun}`
           : `Transaksi PLN Pending: ${trx.nama_stasiun}`,
         description: trx.message || `Ref ${trx.ref_id}`,
-        href: `/history?tab=pln&q=${encodeURIComponent(trx.ref_id)}`,
+        href: `/history?tab=pln&year=${getBookYear(trx.created_at)}&q=${encodeURIComponent(trx.ref_id)}`,
         timestamp: new Date(trx.created_at).toISOString(),
       });
     }
@@ -135,7 +136,7 @@ export async function GET() {
           ? `Transaksi Orbit Gagal: ${trx.nama_stasiun}`
           : `Transaksi Orbit Pending: ${trx.nama_stasiun}`,
         description: trx.message || `Ref ${trx.ref_id}`,
-        href: `/history?tab=orbit&q=${encodeURIComponent(trx.ref_id)}`,
+        href: `/history?tab=orbit&year=${getBookYear(trx.created_at)}&q=${encodeURIComponent(trx.ref_id)}`,
         timestamp: new Date(trx.created_at).toISOString(),
       });
     }
@@ -149,7 +150,7 @@ export async function GET() {
           ? `Layanan Berkala Gagal: ${trx.lokasi_snapshot}`
           : `Layanan Berkala Pending: ${trx.lokasi_snapshot}`,
         description: `${trx.group_name_snapshot} • ${trx.message || `Ref ${trx.ref_id}`}`,
-        href: `/history?tab=recurring&q=${encodeURIComponent(trx.ref_id)}`,
+        href: `/history?tab=recurring&year=${getBookYear(trx.created_at)}&q=${encodeURIComponent(trx.ref_id)}`,
         timestamp: new Date(trx.created_at).toISOString(),
       });
     }

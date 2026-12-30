@@ -277,7 +277,7 @@ function PriceListContent() {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
           <span>{error}</span>
         </div>
@@ -286,7 +286,7 @@ function PriceListContent() {
       {missingSkus.length > 0 && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
           <p className="font-semibold">
             Kode SKU berikut tidak ada di Digiflazz, tetapi masih dipakai. Ganti

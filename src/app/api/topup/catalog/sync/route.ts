@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         source: "digiflazz_api",
         digiflazzCount: result.count,
         data: result.topupSync,
-        message: `Berhasil sinkronisasi ${result.count} produk Digiflazz ke katalog Topup (${result.topupSync?.importedCount ?? 0} produk, ${result.topupSync?.activeCount ?? 0} aktif)`,
+        message: `Berhasil sinkronisasi ${result.count} produk Digiflazz ke katalog Topup (${result.topupSync?.importedCount ?? 0} produk, ${result.topupSync?.activeCount ?? 0} aktif). ${result.internetBillMessage}`,
       });
     }
 

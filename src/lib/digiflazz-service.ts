@@ -1,7 +1,7 @@
 import { DIGIFLAZZ_CONFIG } from "./digiflazz-config";
 import { getDigiflazzSign } from "./digiflazz-signer";
 import db from "./db";
-import { syncDigiflazzToTopupCatalog, DigiflazzSyncResult } from "./topup/catalog-importer";
+import { syncDigiflazzToTopupCatalog, syncInternetBillProducts, DigiflazzSyncResult } from "./topup/catalog-importer";
 
 const DF_USER = DIGIFLAZZ_CONFIG.username;
 const DF_KEY = DIGIFLAZZ_CONFIG.apiKey;
@@ -91,6 +91,36 @@ const findMissingSkusInUse = async (): Promise<MissingSkuUsage[]> => {
 };
 
 /**
+ * Ambil produk tagihan internet dari daftar pascabayar Digiflazz.
+ * Kegagalan di sini tidak membatalkan pembaruan harga prabayar.
+ */
+const syncInternetBills = async (): Promise<string> => {
+  try {
+    const response = await fetch("https://api.digiflazz.com/v1/price-list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cmd: "pasca",
+        username: DF_USER,
+        sign: getDigiflazzSign("pricelist"),
+      }),
+    });
+    const resJson = await response.json();
+
+    if (!Array.isArray(resJson.data) || resJson.data.length === 0) {
+      const reason = resJson.data?.message || resJson.message || "daftar pascabayar kosong";
+      return `Tagihan internet tidak diperbarui: ${reason}`;
+    }
+
+    const brands = await syncInternetBillProducts(resJson.data);
+    return `Tagihan internet aktif: ${brands.join(", ") || "tidak ada"}`;
+  } catch (error) {
+    console.error("Sync Internet Bill Error:", error);
+    return "Tagihan internet tidak diperbarui: gagal menghubungi Digiflazz atau menyimpan data";
+  }
+};
+
+/**
  * Sync Price List from Digiflazz API to Database.
  * Produk yang tidak ada lagi di respons Digiflazz ikut dihapus dari database.
  */
@@ -102,6 +132,7 @@ export const syncPriceListToDb = async (
   removedCount?: number;
   missingSkusInUse?: MissingSkuUsage[];
   topupSync?: DigiflazzSyncResult;
+  internetBillMessage?: string;
   message?: string;
 }> => {
   const sign = getDigiflazzSign("pricelist");
@@ -169,9 +200,10 @@ export const syncPriceListToDb = async (
       });
 
       const topupSync = await syncDigiflazzToTopupCatalog(syncedBy);
+      const internetBillMessage = await syncInternetBills();
       const missingSkusInUse = await findMissingSkusInUse();
 
-      return { success: true, count: products.length, removedCount, missingSkusInUse, topupSync };
+      return { success: true, count: products.length, removedCount, missingSkusInUse, topupSync, internetBillMessage };
     } else {
       return { 
         success: false, 

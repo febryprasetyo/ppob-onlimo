@@ -72,6 +72,13 @@ function isNonMvpProduct(sku: string, name: string): boolean {
   return false;
 }
 
+// Penyedia tagihan internet yang dilayani di Kasir PPOB
+function detectInternetBrand(name: string): "INDIHOME" | "XLHOME" | null {
+  if (/speedy|indihome/i.test(name)) return "INDIHOME";
+  if (/\bxl\s*-?\s*(home|satu)\b/i.test(name)) return "XLHOME";
+  return null;
+}
+
 function detectBrandAndCategory(sku: string, name: string, isPostpaidBlock: boolean): {
   category: TopupCategory;
   brand: string;
@@ -83,10 +90,11 @@ function detectBrandAndCategory(sku: string, name: string, isPostpaidBlock: bool
 
   // 1. Postpaid Block
   if (isPostpaidBlock) {
-    if (lowerName.includes("speedy") || lowerName.includes("indihome")) {
+    const internetBrand = detectInternetBrand(name);
+    if (internetBrand) {
       return {
         category: "INTERNET_BILL",
-        brand: "INDIHOME",
+        brand: internetBrand,
         flowType: "POSTPAID",
         nominalType: "VARIABLE",
       };
@@ -474,7 +482,7 @@ function mapDigiflazzProductToTopup(row: DigiflazzProductRow) {
 
 /**
  * Synchronize cached Digiflazz prepaid products (`digiflazz_products`) into `topup_products`.
- * Preserves all POSTPAID products (e.g. IndiHome & variable E-Money).
+ * Preserves all POSTPAID products (tagihan internet & variable E-Money).
  */
 export async function syncDigiflazzToTopupCatalog(
   importedBy: string = "digiflazz_sync"
@@ -572,4 +580,57 @@ export async function syncDigiflazzToTopupCatalog(
   }
 
   return result;
+}
+
+export interface DigiflazzPostpaidItem {
+  buyer_sku_code: string;
+  product_name: string;
+  seller_name?: string | null;
+  admin?: number | string | null;
+  commission?: number | string | null;
+  buyer_product_status: boolean;
+  seller_product_status: boolean;
+  desc?: string | null;
+}
+
+/**
+ * Simpan produk tagihan internet dari daftar pascabayar Digiflazz ke `topup_products`.
+ * Produk yang SKU-nya tidak ada lagi di Digiflazz dinonaktifkan. Mengembalikan brand yang aktif.
+ */
+export async function syncInternetBillProducts(items: DigiflazzPostpaidItem[]): Promise<string[]> {
+  const products = items.flatMap((item) => {
+    const brand = detectInternetBrand(item.product_name);
+    if (!brand) return [];
+    return [
+      {
+        sku: item.buyer_sku_code,
+        name: item.product_name,
+        category: "INTERNET_BILL" as TopupCategory,
+        brand,
+        flow_type: "POSTPAID" as FlowType,
+        nominal_type: "VARIABLE" as NominalType,
+        catalog_price: 0,
+        catalog_admin: Number(item.admin) || 0,
+        catalog_commission: Number(item.commission) || 0,
+        seller_name: item.seller_name || null,
+        is_active: Boolean(item.buyer_product_status && item.seller_product_status),
+        description: item.product_name,
+        source_updated_at: new Date(),
+        updated_at: new Date(),
+      },
+    ];
+  });
+
+  await db.transaction(async (trx) => {
+    for (const product of products) {
+      await trx("topup_products").insert(product).onConflict("sku").merge();
+    }
+
+    await trx("topup_products")
+      .where({ category: "INTERNET_BILL", is_active: true })
+      .whereNotIn("sku", items.map((item) => item.buyer_sku_code))
+      .update({ is_active: false, updated_at: trx.fn.now() });
+  });
+
+  return Array.from(new Set(products.filter((p) => p.is_active).map((p) => p.brand)));
 }

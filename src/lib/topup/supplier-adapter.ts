@@ -278,7 +278,7 @@ export class DigiflazzSupplierAdapter implements SupplierAdapter {
           JSON.stringify({ refId, sku, durationMs, timeoutMs: INQUIRY_TIMEOUT_MS })
         );
         throw new Error(
-          "Waktu tunggu inquiry ke Digiflazz habis (timeout 20 detik). Seller sedang lambat atau gangguan, silakan coba lagi atau gunakan mode Nominal Tetap."
+          "Waktu tunggu inquiry ke Digiflazz habis (timeout 20 detik). Seller sedang lambat atau gangguan, silakan coba lagi."
         );
       }
       console.error("[Digiflazz Inq-Pasca] Error:", { refId, sku, durationMs, error: error?.message || error });

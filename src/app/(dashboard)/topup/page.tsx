@@ -93,9 +93,9 @@ const CATEGORIES: {
   },
   {
     id: "INTERNET_BILL",
-    name: "IndiHome",
+    name: "Tagihan Internet",
     icon: Globe,
-    desc: "Tagihan internet",
+    desc: "IndiHome, XL Home",
   },
 ];
 
@@ -106,6 +106,11 @@ const EMONEY_BRAND_NAMES: Record<string, string> = {
   SHOPEEPAY: "ShopeePay",
   LINKAJA: "LinkAja",
 };
+
+const INTERNET_PROVIDERS = [
+  { brand: "INDIHOME", name: "IndiHome" },
+  { brand: "XLHOME", name: "XL Home" },
+];
 
 export default function TopupMerchantPage() {
   const [activeTab, setActiveTab] = useState<
@@ -128,7 +133,7 @@ export default function TopupMerchantPage() {
   const [autoDetectedProvider, setAutoDetectedProvider] =
     useState<PhoneProvider>("UNKNOWN");
 
-  // Tagihan (IndiHome)
+  // Tagihan internet
   const [inquiryResult, setInquiryResult] = useState<any | null>(null);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
   const [checkingInquiry, setCheckingInquiry] = useState(false);
@@ -144,6 +149,11 @@ export default function TopupMerchantPage() {
         )
       ).sort(),
     [products]
+  );
+
+  const internetProducts = products.filter((p) => p.category === "INTERNET_BILL");
+  const missingInternetProviders = INTERNET_PROVIDERS.filter(
+    ({ brand }) => !internetProducts.some((p) => p.brand === brand)
   );
 
   const requiresInquiry = selectedCategory === "INTERNET_BILL";
@@ -268,7 +278,11 @@ export default function TopupMerchantPage() {
   useEffect(() => {
     if (selectedCategory === "INTERNET_BILL") {
       const next =
-        products.find((p) => p.category === "INTERNET_BILL") ?? null;
+        products.find(
+          (p) =>
+            p.category === "INTERNET_BILL" &&
+            (selectedBrandFilter === "ALL" || p.brand === selectedBrandFilter)
+        ) ?? null;
       if (selectedProduct?.id !== next?.id) {
         setSelectedProduct(next);
       }
@@ -284,6 +298,7 @@ export default function TopupMerchantPage() {
     products,
     filteredProducts,
     selectedProduct,
+    selectedBrandFilter,
   ]);
 
   const handleCheckPln = async () => {
@@ -815,9 +830,42 @@ export default function TopupMerchantPage() {
 
                   {selectedCategory === "INTERNET_BILL" && (
                     <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {INTERNET_PROVIDERS.filter(({ brand }) =>
+                          internetProducts.some((p) => p.brand === brand)
+                        ).map(({ brand, name }) => (
+                          <button
+                            key={brand}
+                            type="button"
+                            onClick={() => {
+                              setSelectedBrandFilter(brand);
+                              setInquiryResult(null);
+                              setInquiryError(null);
+                            }}
+                            disabled={checkingInquiry}
+                            className={cn(
+                              "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                              selectedProduct?.brand === brand
+                                ? "border-blue-600 bg-blue-600 text-white"
+                                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                            )}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+
+                      {!loadingProducts && missingInternetProviders.length > 0 && (
+                        <p className="text-xs text-amber-700">
+                          {missingInternetProviders.map((p) => p.name).join(" dan ")}{" "}
+                          belum tersedia. Aktifkan produknya di Digiflazz, lalu
+                          klik Update dari Digiflazz di Daftar Harga.
+                        </p>
+                      )}
+
                       <div className="space-y-1.5">
                         <Label htmlFor="topup-target-inet">
-                          Nomor / ID Pelanggan IndiHome / Speedy
+                          Nomor / ID Pelanggan
                         </Label>
                         <div className="flex gap-2">
                           <div className="relative flex-1">
@@ -1187,7 +1235,7 @@ export default function TopupMerchantPage() {
                     { value: "PAKET_DATA", label: "Paket Data" },
                     { value: "EMONEY", label: "E-Money" },
                     { value: "PLN_TOKEN", label: "Token PLN" },
-                    { value: "INTERNET_BILL", label: "IndiHome" },
+                    { value: "INTERNET_BILL", label: "Tagihan Internet" },
                   ]}
                 />
 
@@ -1388,7 +1436,7 @@ export default function TopupMerchantPage() {
                   Sinkronisasi Otomatis dari Digiflazz
                 </CardTitle>
                 <CardDescription>
-                  Ambil daftar harga terbaru dari Digiflazz dan perbarui katalog Pulsa, Paket Data, E-Money, serta Token PLN secara otomatis. Produk pascabayar (IndiHome) tetap dipertahankan.
+                  Ambil daftar harga terbaru dari Digiflazz dan perbarui katalog Pulsa, Paket Data, E-Money, Token PLN, serta Tagihan Internet (IndiHome dan XL Home) secara otomatis.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">

@@ -167,7 +167,7 @@ export async function PATCH(
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error("[PATCH /api/recurring/targets/[id]] Error:", error);
-    return NextResponse.json({ error: "Gagal memperbarui target layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal memperbarui target Internet CCTV" }, { status: 500 });
   }
 }
 
@@ -218,6 +218,6 @@ export async function DELETE(
     return NextResponse.json({ success: true, action: "deleted" });
   } catch (error) {
     console.error("[DELETE /api/recurring/targets/[id]] Error:", error);
-    return NextResponse.json({ error: "Gagal menghapus target layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal menghapus target Internet CCTV" }, { status: 500 });
   }
 }

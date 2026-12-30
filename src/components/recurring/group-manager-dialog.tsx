@@ -281,7 +281,7 @@ export function GroupManagerDialog({
                   Kelola Grup / Proyek
                 </DialogTitle>
                 <DialogDescription className="mt-0.5">
-                  Atur pengelompokan target layanan berkala, SKU default, dan jadwal siklus.
+                  Atur pengelompokan target Internet CCTV, SKU default, dan jadwal siklus.
                 </DialogDescription>
               </div>
               {!showForm && (
@@ -432,7 +432,7 @@ export function GroupManagerDialog({
             <div className="space-y-2.5">
               {groups.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-                  Belum ada grup layanan berkala. Klik &ldquo;Grup Baru&rdquo; untuk membuat.
+                  Belum ada grup Internet CCTV. Klik &ldquo;Grup Baru&rdquo; untuk membuat.
                 </div>
               ) : (
                 groups.map((g) => {

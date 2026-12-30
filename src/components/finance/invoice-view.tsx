@@ -56,9 +56,9 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
 
   let purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik dan paket data modem monitoring periode ${periodLabel}.`;
   if (hasOnlimo && hasRecurring) {
-    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik, paket data modem monitoring ONLIMO, serta layanan berkala (Non-Onlimo) periode ${periodLabel}.`;
+    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik, paket data modem monitoring ONLIMO, serta internet CCTV periode ${periodLabel}.`;
   } else if (hasRecurring && !hasOnlimo) {
-    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional layanan berkala (Non-Onlimo) periode ${periodLabel}.`;
+    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional internet CCTV periode ${periodLabel}.`;
   }
 
   return (
@@ -177,7 +177,7 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
                           variant="outline"
                           className="font-sans text-[10px] px-1.5 py-0 border-emerald-200 bg-emerald-50 text-emerald-700"
                         >
-                          Layanan Berkala (Non-Onlimo)
+                          Internet CCTV
                         </Badge>
                       </div>
                     ) : (

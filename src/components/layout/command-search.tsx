@@ -69,7 +69,7 @@ const NAV_COMMANDS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard, keywords: "dashboard home ringkasan saldo" },
   { name: "Data Stasiun", href: "/assets", icon: Database, keywords: "data stasiun aset pln orbit lokasi manajemen" },
   { name: "Isi Bulanan Stasiun", href: "/stations/refill", icon: Zap, keywords: "isi bulanan token pln orbit stasiun topup" },
-  { name: "Jadwal Isi Ulang Paket Data", href: "/recurring", icon: CalendarClock, keywords: "jadwal isi ulang paket data berkala layanan non onlimo telkomsel 5gb mesin" },
+  { name: "Jadwal Isi Ulang Internet CCTV", href: "/recurring", icon: CalendarClock, keywords: "jadwal isi ulang internet cctv kuota paket data berkala layanan non onlimo telkomsel 5gb mesin hd psa" },
   { name: "Tambah Stasiun / Validasi ID PLN", href: "/assets?tambah=1", icon: Zap, keywords: "cek validasi meter pln inquiry tambah stasiun" },
   { name: "Kasir PPOB · Transaksi Baru", href: "/topup", icon: Wallet, keywords: "kasir transaksi baru topup merchant pulsa paket data emoney kasir" },
   { name: "Daftar Harga (HPP)", href: "/price-list", icon: Tag, keywords: "harga produk digiflazz sku hpp" },

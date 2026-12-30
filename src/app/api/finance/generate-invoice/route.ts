@@ -106,7 +106,7 @@ export async function POST(req: Request) {
       validRecurringIds.length === 0
     ) {
       return NextResponse.json(
-        { error: "Pilih minimal 1 aset atau layanan berkala untuk diajukan" },
+        { error: "Pilih minimal 1 aset atau Internet CCTV untuk diajukan" },
         { status: 400 }
       );
     }
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
       recurringTargets.length === 0
     ) {
       return NextResponse.json(
-        { error: "Tidak ada aset atau layanan berkala valid yang ditemukan" },
+        { error: "Tidak ada aset atau Internet CCTV valid yang ditemukan" },
         { status: 400 }
       );
     }

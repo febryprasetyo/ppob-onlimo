@@ -293,7 +293,7 @@ export function NewInvoiceDialog({
           <DialogDescription>
             Langkah {step} dari 2 —{" "}
             {step === 1
-              ? "Pilih periode, stasiun ONLIMO, dan layanan berkala yang diajukan."
+              ? "Pilih periode, stasiun ONLIMO, dan Internet CCTV yang diajukan."
               : "Periksa rincian anggaran dan kode unik transaksi."}
           </DialogDescription>
         </DialogHeader>
@@ -482,7 +482,7 @@ export function NewInvoiceDialog({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-900">
-                      Layanan Berkala (Non-Onlimo)
+                      Internet CCTV
                     </span>
                     <Badge variant="secondary" className="tabular-nums">
                       {selectedRecurrings.length}
@@ -490,7 +490,7 @@ export function NewInvoiceDialog({
                   </div>
                   <div className="flex items-center gap-2">
                     <select
-                      aria-label="Filter grup layanan berkala"
+                      aria-label="Filter grup Internet CCTV"
                       className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                       value={recurringGroupFilter}
                       onChange={(e) => setRecurringGroupFilter(e.target.value)}
@@ -519,11 +519,11 @@ export function NewInvoiceDialog({
                   <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
                     {loadingAssets && recurringTargets.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-500">
-                        Memuat daftar layanan berkala...
+                        Memuat daftar Internet CCTV...
                       </div>
                     ) : filteredRecurringTargets.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-500">
-                        Belum ada target layanan berkala aktif.
+                        Belum ada target Internet CCTV aktif.
                       </div>
                     ) : (
                       filteredRecurringTargets.map((target) => {
@@ -608,7 +608,7 @@ export function NewInvoiceDialog({
                     <div className="flex items-center gap-2.5">
                       <div>
                         <p className="text-sm font-medium text-slate-900">
-                          Layanan Berkala (Non-Onlimo)
+                          Internet CCTV
                         </p>
                         <p className="text-xs text-slate-500">
                           {summary?.recurringBreakdown?.length || 0} Layanan

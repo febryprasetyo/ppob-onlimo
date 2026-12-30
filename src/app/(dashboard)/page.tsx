@@ -76,7 +76,7 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow={now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         title="Pusat Kendali Transaksi"
-        description="Ringkasan saldo, isi bulanan 19 stasiun ONLIMO, dan paket data berkala."
+        description="Ringkasan saldo, isi bulanan 19 stasiun ONLIMO, dan Internet CCTV."
       />
 
       <BalanceCards

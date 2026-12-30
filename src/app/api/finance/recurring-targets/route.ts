@@ -85,7 +85,7 @@ export async function GET() {
   } catch (error) {
     console.error("Finance Recurring Targets Error:", error);
     return NextResponse.json(
-      { error: "Gagal mengambil daftar layanan berkala" },
+      { error: "Gagal mengambil daftar Internet CCTV" },
       { status: 500 }
     );
   }

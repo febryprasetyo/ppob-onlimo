@@ -280,7 +280,7 @@ export function RecurringHistoryTable({
                 <TableCell colSpan={7} className="p-0">
                   <EmptyState
                     icon={Search}
-                    title="Data transaksi berkala tidak ditemukan"
+                    title="Data transaksi Internet CCTV tidak ditemukan"
                     description="Sesuaikan kata kunci, grup, atau filter status di atas."
                   />
                 </TableCell>
@@ -428,7 +428,7 @@ export function RecurringHistoryTable({
           message={
             selectedTrx.message ||
             (selectedTrx.status === "SUCCESS"
-              ? "Transaksi layanan berkala berhasil."
+              ? "Transaksi Internet CCTV berhasil."
               : selectedTrx.status === "FAILED"
                 ? "Transaksi gagal."
                 : "Sedang diproses.")

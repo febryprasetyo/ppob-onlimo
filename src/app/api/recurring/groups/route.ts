@@ -66,7 +66,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error("[GET /api/recurring/groups] Error:", error);
-    return NextResponse.json({ error: "Gagal memuat daftar grup layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal memuat daftar grup Internet CCTV" }, { status: 500 });
   }
 }
 
@@ -162,6 +162,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/recurring/groups] Error:", error);
-    return NextResponse.json({ error: "Gagal membuat grup layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal membuat grup Internet CCTV" }, { status: 500 });
   }
 }

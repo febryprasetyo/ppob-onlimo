@@ -251,7 +251,7 @@ export function RecurringClient() {
           toast({
             title: "Gagal Memuat Target",
             description:
-              targetsJson.error || "Tidak dapat mengambil daftar target berkala.",
+              targetsJson.error || "Tidak dapat mengambil daftar target Internet CCTV.",
             variant: "error",
           });
         }
@@ -273,7 +273,7 @@ export function RecurringClient() {
       } catch {
         toast({
           title: "Kesalahan Koneksi",
-          description: "Gagal memuat data layanan berkala dari server.",
+          description: "Gagal memuat data Internet CCTV dari server.",
           variant: "error",
         });
       } finally {
@@ -513,7 +513,7 @@ export function RecurringClient() {
             data.message ||
             json.message ||
             (status === "success"
-              ? "Paket layanan berkala berhasil diproses."
+              ? "Paket Internet CCTV berhasil diproses."
               : status === "pending"
               ? "Transaksi sedang diproses oleh provider."
               : "Transaksi gagal diproses."),
@@ -917,7 +917,7 @@ export function RecurringClient() {
               </div>
 
               <select
-                aria-label="Filter grup layanan berkala"
+                aria-label="Filter grup Internet CCTV"
                 value={selectedGroupId}
                 onChange={(e) => setSelectedGroupId(e.target.value)}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
@@ -1078,11 +1078,11 @@ export function RecurringClient() {
                     <TableCell colSpan={7} className="p-0">
                       <EmptyState
                         icon={CalendarClock}
-                        title="Belum Ada Target Layanan Berkala"
+                        title="Belum Ada Target Internet CCTV"
                         description={
                           search || selectedGroupId !== "ALL" || statusFilter !== "ALL"
                             ? "Tidak ada target yang cocok dengan filter saat ini."
-                            : "Tambahkan target layanan berkala seperti paket internet Telkomsel 5GB."
+                            : "Tambahkan target Internet CCTV seperti paket internet Telkomsel 5GB."
                         }
                         action={
                           <Button
@@ -1468,7 +1468,7 @@ export function RecurringClient() {
       >
         <DialogContent className="sm:max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col">
           <DialogHeader className="border-b border-slate-100 px-6 py-4">
-            <DialogTitle>Konfirmasi Pengisian Layanan Berkala</DialogTitle>
+            <DialogTitle>Konfirmasi Pengisian Internet CCTV</DialogTitle>
             <DialogDescription>
               Anda dapat mengganti SKU hanya untuk eksekusi kali ini tanpa mengubah SKU default target.
             </DialogDescription>
@@ -1622,7 +1622,7 @@ export function RecurringClient() {
         <DialogContent className="sm:max-w-xl p-0 overflow-hidden">
           <DialogHeader className="border-b border-slate-100 px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
-              Transaksi Massal Layanan Berkala
+              Transaksi Massal Internet CCTV
             </DialogTitle>
             <DialogDescription>
               Atur jeda antar pengiriman dan pantau progres eksekusi antrian.
@@ -1802,7 +1802,7 @@ export function RecurringClient() {
           toggleActiveTarget
             ? Boolean(toggleActiveTarget.is_active)
               ? `Target "${toggleActiveTarget.nama_lokasi}" (${toggleActiveTarget.customer_no}) akan dihapus jika belum memiliki transaksi, atau dinonaktifkan jika sudah memiliki riwayat transaksi.`
-              : `Target "${toggleActiveTarget.nama_lokasi}" akan diaktifkan kembali untuk transaksi berkala.`
+              : `Target "${toggleActiveTarget.nama_lokasi}" akan diaktifkan kembali untuk transaksi Internet CCTV.`
             : ""
         }
         confirmLabel={

@@ -41,11 +41,9 @@ interface BookClosingPanelProps {
 }
 
 const CATEGORY_LABELS = [
-  ["pln", "Token PLN stasiun"],
-  ["orbit", "Internet Orbit stasiun"],
-  ["recurring", "Layanan Berkala"],
-  ["emoney", "Top Up E-Money"],
-  ["topup", "Kasir PPOB"],
+  ["pln", "Token PLN ONLIMO"],
+  ["orbit", "Internet Orbit ONLIMO"],
+  ["recurring", "Internet CCTV"],
 ] as const;
 
 const rupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;

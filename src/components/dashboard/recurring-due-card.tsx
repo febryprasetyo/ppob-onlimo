@@ -7,13 +7,13 @@ export interface RecurringDueItem {
   dueLabel: string;
 }
 
-/** Paket Data Berkala summary: filled vs due this month + nearest due machines. */
+/** Internet CCTV summary: filled vs due this month + nearest due machines. */
 export function RecurringDueCard({ filled, due, items }: { filled: number; due: number; items: RecurringDueItem[] }) {
   return (
     <section className="glass flex flex-col gap-3 rounded-3xl p-5">
       <div>
-        <h2 className="text-lg font-semibold">Paket Data Berkala</h2>
-        <p className="text-xs text-[#94a3c8]">Isi ulang paket data mesin non-ONLIMO</p>
+        <h2 className="text-lg font-semibold">Internet CCTV</h2>
+        <p className="text-xs text-[#94a3c8]">Kuota mesin HD, PSA, dan lainnya</p>
       </div>
       <div className="flex gap-2 text-xs">
         <span className="rounded-lg bg-[rgba(34,211,238,.15)] px-2.5 py-1 text-[#67e8f9]">{filled} terisi</span>

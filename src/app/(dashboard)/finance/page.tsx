@@ -206,7 +206,7 @@ function FinancePageContent() {
     ];
     const rows = report.details.map((trx) => [
       escapeCsv(new Date(trx.created_at).toLocaleString("id-ID")),
-      escapeCsv(trx.category === "RECURRING" ? "Layanan Berkala" : trx.category),
+      escapeCsv(trx.category === "RECURRING" ? "Internet CCTV" : trx.category),
       escapeCsv(trx.group_name || "-"),
       escapeCsv(trx.asset_name),
       escapeCsv(trx.detail || "-"),
@@ -439,7 +439,7 @@ function FinancePageContent() {
                   >
                     <option value="all">Semua</option>
                     <option value="onlimo">ONLIMO</option>
-                    <option value="recurring">Layanan Berkala</option>
+                    <option value="recurring">Internet CCTV</option>
                   </select>
                 </div>
               </div>
@@ -473,11 +473,11 @@ function FinancePageContent() {
                 icon={Wifi}
               />
               <StatCard
-                title="Total Realisasi Layanan Berkala"
+                title="Total Realisasi Internet CCTV"
                 value={`Rp ${Number(
                   report.summary.recurring || 0
                 ).toLocaleString("id-ID")}`}
-                subtitle="Pengeluaran layanan berkala non-Onlimo"
+                subtitle="Pengeluaran kuota internet CCTV"
                 icon={Repeat}
                 tone="success"
               />
@@ -544,7 +544,7 @@ function FinancePageContent() {
                               )}
                             >
                               {trx.category === "RECURRING"
-                                ? "Layanan Berkala"
+                                ? "Internet CCTV"
                                 : trx.category}
                             </Badge>
                           </TableCell>

@@ -63,7 +63,7 @@ export function HistoryTabs({
           Top Up E-Money
         </TabsTrigger>
         <TabsTrigger value="recurring">
-          Layanan Berkala
+          Internet CCTV
         </TabsTrigger>
       </TabsList>
 
@@ -132,10 +132,10 @@ export function HistoryTabs({
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-slate-100">
             <CardTitle className="flex items-center gap-2">
-              Log Layanan Berkala
+              Log Internet CCTV
             </CardTitle>
             <CardDescription>
-              Riwayat pengisian layanan berkala bulanan di luar stasiun ONLIMO.
+              Riwayat pengisian kuota internet CCTV mesin HD, PSA, dan mesin lainnya.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">

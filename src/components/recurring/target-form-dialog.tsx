@@ -271,10 +271,10 @@ export function TargetFormDialog({
       <DialogContent className="sm:max-w-xl p-0 overflow-hidden max-h-[92vh] flex flex-col">
         <DialogHeader className="border-b border-slate-100 px-6 py-4">
           <DialogTitle className="flex items-center gap-2">
-            {target ? "Edit Target Layanan Berkala" : "Tambah Target Layanan Berkala"}
+            {target ? "Edit Target Internet CCTV" : "Tambah Target Internet CCTV"}
           </DialogTitle>
           <DialogDescription>
-            Daftarkan nomor tujuan non-ONLIMO untuk pengisian rutin bulanan atau berkala.
+            Daftarkan nomor tujuan non-ONLIMO untuk pengisian rutin bulanan.
           </DialogDescription>
         </DialogHeader>
 

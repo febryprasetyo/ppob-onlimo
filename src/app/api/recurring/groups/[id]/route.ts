@@ -129,7 +129,7 @@ export async function PATCH(
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error("[PATCH /api/recurring/groups/[id]] Error:", error);
-    return NextResponse.json({ error: "Gagal memperbarui grup layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal memperbarui grup Internet CCTV" }, { status: 500 });
   }
 }
 
@@ -185,6 +185,6 @@ export async function DELETE(
     return NextResponse.json({ success: true, action: "deleted" });
   } catch (error) {
     console.error("[DELETE /api/recurring/groups/[id]] Error:", error);
-    return NextResponse.json({ error: "Gagal menghapus grup layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal menghapus grup Internet CCTV" }, { status: 500 });
   }
 }

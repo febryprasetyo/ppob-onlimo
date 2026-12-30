@@ -668,7 +668,7 @@ export function StrukClient({
           title="Cetak Struk"
           description={
             activeTab === "recurring"
-              ? "Pratinjau, cetak grid struk, rekap ringkas, atau unduh PNG struk layanan berkala."
+              ? "Pratinjau, cetak grid struk, rekap ringkas, atau unduh PNG struk Internet CCTV."
               : viewMode === "recap"
                 ? "Rekapan pembelian struk per rentang bulan dan ekspor laporan."
                 : "Pratinjau, cetak laporan tabel A4, atau unduh struk per transaksi."
@@ -738,7 +738,7 @@ export function StrukClient({
                   Paket Data Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
-                  Layanan Berkala
+                  Internet CCTV
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -779,7 +779,7 @@ export function StrukClient({
                   Paket Data Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
-                  Layanan Berkala
+                  Internet CCTV
                 </TabsTrigger>
               </TabsList>
             </Tabs>

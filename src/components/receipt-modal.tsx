@@ -142,7 +142,7 @@ export function ReceiptModal({
                 </DialogTitle>
                 <DialogDescription className="text-xs text-current/80 mt-0.5">
                   {type === "RECURRING"
-                    ? station_name || "Layanan Berkala (Non-Onlimo)"
+                    ? station_name || "Internet CCTV"
                     : station_name || "Unit Stasiun ONLIMO"}
                 </DialogDescription>
               </div>
@@ -339,7 +339,7 @@ export function ReceiptModal({
                 onClick={() => {
                   const text =
                     type === "RECURRING"
-                      ? `STRUK LAYANAN BERKALA\nLokasi: ${station_name || "-"}${
+                      ? `STRUK INTERNET CCTV\nLokasi: ${station_name || "-"}${
                           group_name ? `\nGrup: ${group_name}` : ""
                         }${
                           product_name || sku

@@ -195,7 +195,7 @@ export function RecurringStrukSection({
     handlePrintWithTitle(
       "portrait",
       "receipts",
-      "Layanan-Berkala",
+      "Internet-CCTV",
       monthFilter,
       () => setPrintViewMode("grid"),
       () => setPrintViewMode(null)
@@ -206,7 +206,7 @@ export function RecurringStrukSection({
     handlePrintWithTitle(
       "portrait",
       "table",
-      "Layanan-Berkala",
+      "Internet-CCTV",
       monthFilter,
       () => setPrintViewMode("recap"),
       () => setPrintViewMode(null)
@@ -342,7 +342,7 @@ export function RecurringStrukSection({
                       <TableCell colSpan={7} className="p-0">
                         <EmptyState
                           icon={Receipt}
-                          title="Struk layanan berkala tidak ditemukan"
+                          title="Struk Internet CCTV tidak ditemukan"
                           description="Sesuaikan filter grup, bulan, atau kata kunci pencarian."
                         />
                       </TableCell>
@@ -433,7 +433,7 @@ export function RecurringStrukSection({
           type="RECURRING"
           status="success"
           title="Transaksi Berhasil"
-          message={selectedTrx.message || "Transaksi layanan berkala berhasil."}
+          message={selectedTrx.message || "Transaksi Internet CCTV berhasil."}
           sn={selectedTrx.sn_ref || undefined}
           ref_id={selectedTrx.ref_id}
           price={Number(selectedTrx.price || 0)}
@@ -459,7 +459,7 @@ export function RecurringStrukSection({
             >
               <div className="text-center border-b-2 border-slate-700 pb-2 mb-3">
                 <div className="text-sm font-extrabold tracking-wide">
-                  STRUK LAYANAN BERKALA (NON-ONLIMO)
+                  STRUK INTERNET CCTV
                 </div>
                 <div className="text-[11px] font-semibold mt-0.5">
                   {selectedGroupLabel} &bull; Periode: {reportMonthLabel} &bull;
@@ -491,7 +491,7 @@ export function RecurringStrukSection({
                               .replace(/\./g, ":")}
                           </div>
                           <div className="text-[9px] font-semibold mt-1">
-                            LAYANAN BERKALA
+                            INTERNET CCTV
                           </div>
                         </div>
 
@@ -569,7 +569,7 @@ export function RecurringStrukSection({
         <div className="hidden print:block text-black bg-white">
           <div className="text-center mb-3">
             <h2 className="text-sm font-extrabold tracking-wide m-0">
-              REKAP RINGKAS TRANSAKSI LAYANAN BERKALA
+              REKAP RINGKAS TRANSAKSI INTERNET CCTV
             </h2>
             <p className="text-[11px] font-semibold text-slate-700 mt-1 mb-0">
               {selectedGroupLabel} &bull; Periode: {reportMonthLabel}

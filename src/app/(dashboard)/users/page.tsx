@@ -35,6 +35,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
+import { formatDate } from "@/lib/format";
 
 interface User {
   id: number;
@@ -105,7 +106,7 @@ export default function UsersPage() {
     } catch {
       toast({
         title: "Kesalahan Sistem",
-        description: "Terjadi kesalahan saat menyimpan user.",
+        description: "Terjadi kesalahan saat menyimpan pengguna.",
         variant: "error",
       });
     } finally {
@@ -123,12 +124,12 @@ export default function UsersPage() {
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Tambah User
+                Tambah Pengguna
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Tambah User Baru</DialogTitle>
+                <DialogTitle>Tambah Pengguna Baru</DialogTitle>
                 <DialogDescription>
                   Daftarkan akun operator sistem baru.
                 </DialogDescription>
@@ -168,7 +169,7 @@ export default function UsersPage() {
                     {loading && (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     )}
-                    Simpan User
+                    Simpan Pengguna
                   </Button>
                 </DialogFooter>
               </form>
@@ -232,11 +233,7 @@ export default function UsersPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs text-slate-500 tabular-nums">
-                        {new Date(user.created_at).toLocaleString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {formatDate(user.created_at)}
                       </TableCell>
                       <TableCell className="text-right pr-6">
                         <StatusBadge status="ACTIVE" label="Aktif" />

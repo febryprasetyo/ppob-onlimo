@@ -16,7 +16,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const fullInvoice = { ...invoice, items };
 
   return (
-    <div className="bg-white min-h-screen">
+    <div className="pb-8 print:pb-0">
       <InvoiceView invoice={fullInvoice} />
     </div>
   );

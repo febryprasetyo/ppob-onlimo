@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RecurringGroup, RecurringProduct } from "./group-manager-dialog";
+import { SelectField } from "@/components/ui/select-field";
 
 export interface RecurringTarget {
   id: number;
@@ -287,25 +288,16 @@ export function TargetFormDialog({
               <Label htmlFor="target_group_id">
                 Grup / Proyek <span className="text-rose-600">*</span>
               </Label>
-              <select
+              <SelectField
                 id="target_group_id"
                 value={form.group_id}
-                onChange={(e) =>
-                  setForm({ ...form, group_id: e.target.value })
-                }
-                required
-                className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              >
-                <option value="" disabled>
-                  Pilih grup...
-                </option>
-                {selectableGroups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                    {!g.is_active ? " (Nonaktif)" : ""}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(value) => setForm({ ...form, group_id: value })}
+                placeholder="Pilih grup..."
+                options={selectableGroups.map((g) => ({
+                  value: String(g.id),
+                  label: `${g.name}${!g.is_active ? " (Nonaktif)" : ""}`,
+                }))}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -399,11 +391,11 @@ export function TargetFormDialog({
                 placeholder="Cari SKU atau nama paket (misal: telkom5gb, TD305, 5GB)..."
                 value={skuSearch}
                 onChange={(e) => setSkuSearch(e.target.value)}
-                className="h-9 bg-white pl-8 text-xs"
+                className="pl-9"
               />
             </div>
 
-            <div className="max-h-44 overflow-y-auto space-y-1.5 rounded-lg border border-slate-200 bg-white p-1.5">
+            <div className="max-h-44 overflow-y-auto space-y-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
               {filteredProducts.length === 0 ? (
                 <p className="py-4 text-center text-xs text-slate-500">
                   Tidak ada produk aktif yang cocok dengan pencarian.

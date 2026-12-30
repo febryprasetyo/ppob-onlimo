@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { toPng } from "html-to-image";
+import { formatDateTime } from "@/lib/format";
 
 interface TopupReceiptModalProps {
   open: boolean;
@@ -169,7 +170,7 @@ export function TopupReceiptModal({
             {category === "PLN_TOKEN" && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
                 <span className="text-xs font-medium text-slate-500">
-                  Token Listrik Prabayar (PLN)
+                  Nomor Token PLN
                 </span>
                 {(() => {
                   let tokenCode =
@@ -184,7 +185,7 @@ export function TopupReceiptModal({
                       onClick={() =>
                         tokenCode !== "-" && copyToClipboard(tokenCode)
                       }
-                      className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
+                      className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
                     >
                       <span className="font-mono text-xl font-bold tracking-wider text-slate-900 break-all">
                         {tokenCode.match(/.{1,4}/g)?.join(" ") || tokenCode}
@@ -245,18 +246,7 @@ export function TopupReceiptModal({
               <div className="flex justify-between py-2.5 gap-4">
                 <span className="text-slate-500">Waktu Transaksi</span>
                 <span className="text-xs text-slate-600 tabular-nums">
-                  {transaction.submitted_at
-                    ? new Date(transaction.submitted_at).toLocaleString(
-                        "id-ID",
-                        {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }
-                      )
-                    : new Date().toLocaleString("id-ID")}
+                  {formatDateTime(transaction.submitted_at || new Date())}
                 </span>
               </div>
               <div className="flex justify-between py-2.5 gap-4">
@@ -276,7 +266,7 @@ export function TopupReceiptModal({
               <button
                 type="button"
                 onClick={() => setShowDebug(!showDebug)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2">
                   Supplier Debug Response
@@ -311,9 +301,7 @@ export function TopupReceiptModal({
                     transaction.token || transaction.serial_number || "-"
                   }\nRef ID: ${transaction.reference}\nTotal: Rp ${Number(
                     transaction.final_price
-                  ).toLocaleString("id-ID")}\n\nWaktu: ${new Date().toLocaleString(
-                    "id-ID"
-                  )}`;
+                  ).toLocaleString("id-ID")}\n\nWaktu: ${formatDateTime(transaction.submitted_at || new Date())}`;
                   copyToClipboard(text);
                 }}
               >
@@ -322,7 +310,7 @@ export function TopupReceiptModal({
                 ) : (
                   <Copy className="h-4 w-4" aria-hidden="true" />
                 )}
-                {copiedText ? "Tersalin" : "Copy Teks"}
+                {copiedText ? "Tersalin" : "Salin Teks"}
               </Button>
               <Button onClick={downloadReceipt} disabled={downloading}>
                 {downloading ? (

@@ -46,6 +46,8 @@ import { TablePagination, usePagination } from "@/components/ui/table-pagination
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { formatTime } from "@/lib/format";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface StationContact {
   id: string;
@@ -274,7 +276,7 @@ export default function WaBlastPage() {
     text: string,
     type: "info" | "success" | "error" = "info"
   ) => {
-    const time = new Date().toLocaleTimeString("id-ID");
+    const time = formatTime(new Date());
     setSendingLogs((prev) => [{ text, time, type }, ...prev]);
   };
 
@@ -510,7 +512,7 @@ export default function WaBlastPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tuliskan pesan broadcast yang akan dikirim..."
-                    className="w-full rounded-lg border border-slate-200 bg-white p-3.5 font-mono text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 resize-y"
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3.5 font-mono text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 resize-y"
                   />
                 </div>
 
@@ -539,17 +541,17 @@ export default function WaBlastPage() {
                   <p className="truncate font-semibold text-sm">
                     {sampleContact.nama_stasiun}
                   </p>
-                  <p className="truncate text-xs text-emerald-100">
+                  <p className="truncate text-xs text-white/80">
                     {sampleContact.operator_wa || "Online"} (Operator)
                   </p>
                 </div>
               </div>
 
-              <CardContent className="bg-[#efeae2] min-h-[400px] flex flex-col justify-between p-5 space-y-4">
+              <CardContent className="theme-light rounded-b-3xl bg-[#efeae2] min-h-[400px] flex flex-col justify-between p-5 space-y-4">
                 <div className="space-y-3">
                   <div className="flex justify-center">
                     <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-slate-600 shadow-2xs">
-                      Preview Tampilan Pesan
+                      Pratinjau Pesan
                     </span>
                   </div>
 
@@ -560,10 +562,7 @@ export default function WaBlastPage() {
                       </p>
                       <div className="mt-1 flex items-center justify-end gap-1 text-[11px] text-slate-500">
                         <span>
-                          {new Date().toLocaleTimeString("id-ID", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {formatTime(new Date())}
                         </span>
                         <Check
                           className="h-3.5 w-3.5 text-blue-600"
@@ -574,7 +573,7 @@ export default function WaBlastPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-white/95 p-3 text-xs text-slate-600">
+                <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs text-slate-600">
                   <p className="font-semibold text-slate-800">
                     Contoh Data Target: {sampleContact.nama_stasiun}
                   </p>
@@ -642,53 +641,21 @@ export default function WaBlastPage() {
                 />
               </div>
 
-              <div className="inline-flex rounded-lg bg-slate-100 p-1 gap-1 w-fit">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterType("all");
-                    contactPagination.setPage(1);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    filterType === "all"
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  Semua ({contacts.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterType("has_wa");
-                    contactPagination.setPage(1);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    filterType === "has_wa"
-                      ? "bg-white text-emerald-700 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  Ada WA ({contactsWithWaCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterType("no_wa");
-                    contactPagination.setPage(1);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    filterType === "no_wa"
-                      ? "bg-white text-rose-700 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  Tanpa WA ({contacts.length - contactsWithWaCount})
-                </button>
-              </div>
+              <Tabs
+                value={filterType}
+                onValueChange={(value) => {
+                  setFilterType(value as typeof filterType);
+                  contactPagination.setPage(1);
+                }}
+              >
+                <TabsList aria-label="Filter kontak">
+                  <TabsTrigger value="all">Semua ({contacts.length})</TabsTrigger>
+                  <TabsTrigger value="has_wa">Ada WA ({contactsWithWaCount})</TabsTrigger>
+                  <TabsTrigger value="no_wa">
+                    Tanpa WA ({contacts.length - contactsWithWaCount})
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </CardHeader>
 
@@ -924,7 +891,7 @@ export default function WaBlastPage() {
 
                 <div className="space-y-1.5">
                   <Label>Isi Pesan</Label>
-                  <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
+                  <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
                     {message}
                   </div>
                 </div>
@@ -1087,7 +1054,7 @@ export default function WaBlastPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <p>
               Pastikan layanan WhatsApp Gateway (WAHA) berstatus aktif sebelum mengirim.
             </p>
@@ -1121,19 +1088,19 @@ export default function WaBlastPage() {
           </DialogHeader>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
               <p className="text-xs text-slate-500">Total</p>
               <p className="text-xl font-bold text-slate-900 tabular-nums">
                 {sendResults.length}
               </p>
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-center">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
               <p className="text-xs text-emerald-700">Berhasil</p>
               <p className="text-xl font-bold text-emerald-800 tabular-nums">
                 {sendResults.filter((r) => r.success).length}
               </p>
             </div>
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-center">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-center">
               <p className="text-xs text-rose-700">Gagal</p>
               <p className="text-xl font-bold text-rose-800 tabular-nums">
                 {sendResults.filter((r) => !r.success).length}

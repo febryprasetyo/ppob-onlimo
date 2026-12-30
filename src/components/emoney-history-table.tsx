@@ -22,6 +22,7 @@ import { HistorySummaryCards } from "./history-summary-cards";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
+import { formatDateTime } from "@/lib/format";
 
 interface EmoneyHistoryTableProps {
   data: any[];
@@ -166,12 +167,7 @@ export function EmoneyHistoryTable({
                 <TableRow key={item.ref_id}>
                   <TableCell className="pl-6">
                     <p className="font-medium text-slate-900 tabular-nums">
-                      {new Date(item.created_at).toLocaleString("id-ID", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatDateTime(item.created_at)}
                     </p>
                     <code className="text-xs font-mono text-slate-500">
                       {item.ref_id}

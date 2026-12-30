@@ -157,13 +157,13 @@ export function PrintPreviewEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[960px] sm:max-w-[960px] w-[96vw] h-[94vh] flex flex-col p-0 rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden no-print">
+      <DialogContent className="max-w-[960px] sm:max-w-[960px] w-[96vw] h-[94vh] flex flex-col p-0 overflow-hidden no-print">
         {/* Top Toolbar */}
-        <DialogHeader className="px-6 py-4 border-b border-slate-200 bg-white flex-shrink-0">
+        <DialogHeader className="px-6 py-4 border-b border-slate-200 flex-shrink-0">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pr-8">
             <div>
               <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                Preview &amp; Edit Cetak A4 Portrait
+                Pratinjau &amp; Edit Cetak A4 Portrait
               </DialogTitle>
               <p className="text-xs text-slate-500 mt-0.5">
                 {isEditMode
@@ -182,7 +182,7 @@ export function PrintPreviewEditDialog({
                 {isEditMode ? (
                   <>
                     <Eye className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-                    Preview Bersih
+                    Pratinjau Bersih
                   </>
                 ) : (
                   <>
@@ -223,9 +223,9 @@ export function PrintPreviewEditDialog({
         </DialogHeader>
 
         {/* Scrollable A4 Portrait Desk Canvas */}
-        <div className="flex-1 overflow-auto bg-slate-200/80 p-4 sm:p-6 flex justify-center items-start">
+        <div className="flex-1 overflow-auto bg-slate-50 p-4 sm:p-6 flex justify-center items-start">
           <div
-            className="bg-white shadow-2xl border border-slate-300 text-slate-900 flex-shrink-0"
+            className="theme-light bg-white shadow-2xl border border-slate-300 text-slate-900 flex-shrink-0"
             style={{
               width: "210mm",
               minHeight: "297mm",

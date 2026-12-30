@@ -27,6 +27,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/format";
 
 export interface RecurringTrxData {
   ref_id: string;
@@ -297,13 +298,7 @@ export function RecurringHistoryTable({
                         {trx.ref_id}
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums mt-0.5">
-                        {new Date(trx.created_at).toLocaleString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(trx.created_at)}
                       </p>
                     </TableCell>
                     <TableCell className="align-top">

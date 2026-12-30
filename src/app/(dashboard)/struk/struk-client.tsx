@@ -57,6 +57,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { formatDate, formatTime } from "@/lib/format";
 
 interface AssetData {
   id: number;
@@ -336,7 +337,7 @@ export function StrukClient({
   };
 
   const formatRupiah = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("id-ID", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
@@ -676,32 +677,15 @@ export function StrukClient({
           actions={
             activeTab !== "recurring" ? (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-lg bg-slate-100 p-1 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("single")}
-                    className={cn(
-                      "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors",
-                      viewMode === "single"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    )}
-                  >
-                    Daftar &amp; Struk
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("recap")}
-                    className={cn(
-                      "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors",
-                      viewMode === "recap"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    )}
-                  >
-                    Rekapan Bulanan
-                  </button>
-                </div>
+                <Tabs
+                  value={viewMode}
+                  onValueChange={(value) => setViewMode(value as "single" | "recap")}
+                >
+                  <TabsList aria-label="Tampilan struk">
+                    <TabsTrigger value="single">Daftar &amp; Struk</TabsTrigger>
+                    <TabsTrigger value="recap">Rekapan Bulanan</TabsTrigger>
+                  </TabsList>
+                </Tabs>
 
                 {viewMode === "single" && (
                   <>
@@ -732,10 +716,10 @@ export function StrukClient({
             <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
               <TabsList className="w-full sm:w-fit">
                 <TabsTrigger value="pln">
-                  Listrik Prabayar
+                  Token PLN
                 </TabsTrigger>
                 <TabsTrigger value="orbit">
-                  Paket Data Orbit
+                  Internet Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
                   Internet CCTV
@@ -773,10 +757,10 @@ export function StrukClient({
             <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
               <TabsList className="w-full sm:w-fit">
                 <TabsTrigger value="pln">
-                  Listrik Prabayar
+                  Token PLN
                 </TabsTrigger>
                 <TabsTrigger value="orbit">
-                  Paket Data Orbit
+                  Internet Orbit
                 </TabsTrigger>
                 <TabsTrigger value="recurring">
                   Internet CCTV
@@ -860,18 +844,10 @@ export function StrukClient({
                           >
                             <TableCell className="pl-6">
                               <p className="font-medium text-slate-900 tabular-nums">
-                                {new Date(trx.created_at).toLocaleDateString("id-ID", {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                })}
+                                {formatDate(trx.created_at)}
                               </p>
                               <p className="text-xs text-slate-500 tabular-nums">
-                                {new Date(trx.created_at).toLocaleTimeString("id-ID", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}{" "}
-                                WIB
+                                {formatTime(trx.created_at)}
                               </p>
                             </TableCell>
                             <TableCell className="font-semibold text-slate-900">
@@ -917,7 +893,7 @@ export function StrukClient({
                     ) : (
                       <Download className="w-4 h-4" aria-hidden="true" />
                     )}
-                    Download Struk (PNG)
+                    Unduh Struk (PNG)
                   </Button>
                 </CardContent>
               </Card>
@@ -928,7 +904,7 @@ export function StrukClient({
                   <div className="text-l font-bold">** Ebiznet Multipayment **</div>
                   <div className="mt-1">
                     {new Date(selectedTrx.created_at).toLocaleString("id-ID", {
-                      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"
+                      timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"
                     }).replace(/\./g, ":").replace(", ", " ")}
                   </div>
                   <div className="mt-2">
@@ -1204,7 +1180,7 @@ export function StrukClient({
               {savingNotes
                 ? "Menyimpan..."
                 : pendingPrintType === "table"
-                ? "Simpan & Preview A4"
+                ? "Simpan & Pratinjau A4"
                 : "Simpan & Cetak"}
             </Button>
           </DialogFooter>

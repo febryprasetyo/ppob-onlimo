@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import { ReceiptModal } from "@/components/receipt-modal";
 import { handlePrintWithTitle } from "../utils/print-helper";
+import { formatDate } from "@/lib/format";
 
 export interface RecurringStrukItem {
   ref_id: string;
@@ -235,7 +236,7 @@ export function RecurringStrukSection({
           <StatCard
             title="Cakupan Grup"
             value={selectedGroupLabel}
-            subtitle="Hanya transaksi berstatus SUCCESS"
+            subtitle="Hanya transaksi berstatus Berhasil"
             icon={Layers}
           />
         </div>
@@ -352,14 +353,7 @@ export function RecurringStrukSection({
                       <TableRow key={trx.ref_id}>
                         <TableCell className="pl-6 align-top">
                           <p className="font-medium text-slate-900 tabular-nums">
-                            {new Date(trx.created_at).toLocaleDateString(
-                              "id-ID",
-                              {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              }
-                            )}
+                            {formatDate(trx.created_at)}
                           </p>
                           <p className="font-mono text-[11px] text-slate-500 mt-0.5">
                             {trx.ref_id}
@@ -482,7 +476,7 @@ export function RecurringStrukSection({
                           <div className="text-[9px]">
                             {new Date(trx.created_at)
                               .toLocaleString("id-ID", {
-                                day: "2-digit",
+                                timeZone: "Asia/Jakarta", day: "2-digit",
                                 month: "2-digit",
                                 year: "numeric",
                                 hour: "2-digit",
@@ -612,11 +606,7 @@ export function RecurringStrukSection({
                     {idx + 1}
                   </td>
                   <td className="border border-slate-400 px-2 py-1 whitespace-nowrap">
-                    {new Date(trx.created_at).toLocaleDateString("id-ID", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {formatDate(trx.created_at)}
                   </td>
                   <td className="border border-slate-400 px-2 py-1">
                     {trx.group_name_snapshot}

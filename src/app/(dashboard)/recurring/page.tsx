@@ -8,6 +8,10 @@ export const dynamic = "force-dynamic";
 function RecurringLoadingFallback() {
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="Jadwal Isi Ulang Internet CCTV"
+        description="Isi ulang kuota internet CCTV: mesin HD, PSA, dan mesin lain di luar stasiun ONLIMO."
+      />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Skeleton className="h-28 rounded-xl" />
         <Skeleton className="h-28 rounded-xl" />
@@ -23,11 +27,6 @@ function RecurringLoadingFallback() {
 export default function RecurringPage() {
   return (
     <div className="space-y-6 pb-8">
-      <PageHeader
-        title="Jadwal Isi Ulang Internet CCTV"
-        description="Isi ulang kuota internet CCTV: mesin HD, PSA, dan mesin lain di luar stasiun ONLIMO."
-      />
-
       <Suspense fallback={<RecurringLoadingFallback />}>
         <RecurringClient />
       </Suspense>

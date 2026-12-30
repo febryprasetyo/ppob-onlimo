@@ -62,6 +62,8 @@ import {
   TargetFormDialog,
   type RecurringTarget,
 } from "./target-form-dialog";
+import { SelectField } from "@/components/ui/select-field";
+import { PageHeader } from "@/components/layout/page-header";
 
 const RECOMMENDED_SKUS = new Set(["telkom5gb", "TD305"]);
 
@@ -592,7 +594,7 @@ export function RecurringClient() {
             data.message ||
             trxRow.message ||
             (trxStatus === "success"
-              ? "Transaksi sukses."
+              ? "Transaksi berhasil."
               : trxStatus === "pending"
               ? "Masih diproses di supplier."
               : "Transaksi gagal."),
@@ -845,9 +847,40 @@ export function RecurringClient() {
 
   const executeSelectedProduct = productMap.get(executeSku);
 
+  const header = (
+    <PageHeader
+      title="Jadwal Isi Ulang Internet CCTV"
+      description="Isi ulang kuota internet CCTV: mesin HD, PSA, dan mesin lain di luar stasiun ONLIMO."
+      actions={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loading}
+            onClick={() => setGroupDialogOpen(true)}
+          >
+            Kelola Grup
+          </Button>
+          <Button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setEditingTarget(null);
+              setTargetDialogOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Target
+          </Button>
+        </>
+      }
+    />
+  );
+
   if (loading) {
     return (
       <div className="space-y-6">
+        {header}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-28 rounded-xl" />
           <Skeleton className="h-28 rounded-xl" />
@@ -862,6 +895,8 @@ export function RecurringClient() {
 
   return (
     <div className="space-y-6">
+      {header}
+
       {/* 4 StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -891,7 +926,7 @@ export function RecurringClient() {
         <StatCard
           title="Pengeluaran Bulan Ini"
           value={`Rp ${monthlySpending.toLocaleString("id-ID")}`}
-          subtitle="Total transaksi sukses bulan berjalan"
+          subtitle="Total transaksi berhasil bulan berjalan"
           icon={Wallet}
           tone="primary"
         />
@@ -912,45 +947,44 @@ export function RecurringClient() {
                   placeholder="Cari lokasi, nomor, SKU..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-9"
+                  className="pl-9"
                 />
               </div>
 
-              <select
+              <SelectField
                 aria-label="Filter grup Internet CCTV"
+                className="w-full sm:w-44"
                 value={selectedGroupId}
-                onChange={(e) => setSelectedGroupId(e.target.value)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              >
-                <option value="ALL">Semua Grup</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={String(g.id)}>
-                    {g.name}
-                    {!g.is_active ? " (Nonaktif)" : ""}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedGroupId}
+                options={[
+                  { value: "ALL", label: "Semua Grup" },
+                  ...groups.map((g) => ({
+                    value: String(g.id),
+                    label: `${g.name}${!g.is_active ? " (Nonaktif)" : ""}`,
+                  })),
+                ]}
+              />
 
-              <select
+              <SelectField
                 aria-label="Filter status bulan ini"
+                className="w-full sm:w-56"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              >
-                <option value="ALL">Semua Status Bulan Ini</option>
-                <option value="UNFILLED">Belum Diisi</option>
-                <option value="DUE">Jatuh Tempo / Mendekati</option>
-                <option value="SUCCESS">Sukses</option>
-                <option value="PENDING">Pending</option>
-                <option value="FAILED">Gagal</option>
-              </select>
+                onValueChange={setStatusFilter}
+                options={[
+                  { value: "ALL", label: "Semua Status Bulan Ini" },
+                  { value: "UNFILLED", label: "Belum Diisi" },
+                  { value: "DUE", label: "Jatuh Tempo / Mendekati" },
+                  { value: "SUCCESS", label: "Berhasil" },
+                  { value: "PENDING", label: "Pending" },
+                  { value: "FAILED", label: "Gagal" },
+                ]}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => fetchAllData(true)}
                 disabled={refreshing}
               >
@@ -958,29 +992,9 @@ export function RecurringClient() {
                   className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
                   aria-hidden="true"
                 />
-                Refresh
+                Segarkan
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setGroupDialogOpen(true)}
-              >
-                Kelola Grup
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setEditingTarget(null);
-                  setTargetDialogOpen(true);
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Tambah Target
-              </Button>
             </div>
           </div>
 
@@ -1526,7 +1540,7 @@ export function RecurringClient() {
                     placeholder="Cari SKU lain untuk eksekusi ini..."
                     value={executeSkuSearch}
                     onChange={(e) => setExecuteSkuSearch(e.target.value)}
-                    className="h-9 pl-8 text-xs"
+                    className="pl-9"
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -1547,7 +1561,7 @@ export function RecurringClient() {
                     Tampilkan semua SKU
                   </label>
                 </div>
-                <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-slate-200 p-1.5">
+                <div className="max-h-44 overflow-y-auto space-y-1 rounded-xl border border-slate-200 p-1.5">
                   {executeFilteredProducts.slice(0, 50).map((p) => {
                     const isSelected = executeSku === p.buyer_sku_code;
                     const isRec = RECOMMENDED_SKUS.has(p.buyer_sku_code);
@@ -1648,7 +1662,7 @@ export function RecurringClient() {
               </div>
               <div className="space-y-1.5">
                 <Label>Total Antrian</Label>
-                <div className="flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 tabular-nums">
+                <div className="flex h-10 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 tabular-nums">
                   {selectedIds.length} Target
                 </div>
               </div>

@@ -33,7 +33,7 @@ export function DashboardTabs({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="pln">
-            Token Listrik ({assetsPln.length})
+            Token PLN ({assetsPln.length})
           </TabsTrigger>
           <TabsTrigger value="orbit">
             Internet Orbit ({assetsOrbit.length})
@@ -46,7 +46,7 @@ export function DashboardTabs({
           <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2">
-                Daftar Aset Token Listrik
+                Daftar Aset Token PLN
               </CardTitle>
               <CardDescription>
                 Pilih satu atau beberapa stasiun untuk eksekusi pembelian token bulan ini.
@@ -70,7 +70,7 @@ export function DashboardTabs({
                 Daftar Aset Internet Orbit
               </CardTitle>
               <CardDescription>
-                Pilih stasiun untuk pengisian paket data modem Orbit atau XL.
+                Pilih stasiun untuk pengisian Internet Orbit atau XL.
               </CardDescription>
             </div>
             <Badge variant="secondary" className="tabular-nums">

@@ -54,7 +54,7 @@ export function HistoryTabs({
     >
       <TabsList className="w-full sm:w-fit">
         <TabsTrigger value="pln">
-          Token Listrik
+          Token PLN
         </TabsTrigger>
         <TabsTrigger value="orbit">
           Internet Orbit
@@ -71,10 +71,10 @@ export function HistoryTabs({
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-slate-100">
             <CardTitle className="flex items-center gap-2">
-              Log Token Listrik PLN
+              Log Token PLN
             </CardTitle>
             <CardDescription>
-              Riwayat pembelian token listrik stasiun beserta status pengiriman notifikasi WA.
+              Riwayat pembelian token PLN stasiun beserta status pengiriman notifikasi WA.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -94,7 +94,7 @@ export function HistoryTabs({
               Log Internet Orbit
             </CardTitle>
             <CardDescription>
-              Riwayat pengisian paket data modem Orbit dan XL stasiun.
+              Riwayat pengisian Internet Orbit dan XL stasiun.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">

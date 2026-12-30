@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export interface RecurringDueItem {
   id: number;
@@ -16,8 +17,8 @@ export function RecurringDueCard({ filled, due, items }: { filled: number; due: 
         <p className="text-xs text-[#94a3c8]">Kuota mesin HD, PSA, dan lainnya</p>
       </div>
       <div className="flex gap-2 text-xs">
-        <span className="rounded-lg bg-[rgba(34,211,238,.15)] px-2.5 py-1 text-[#67e8f9]">{filled} terisi</span>
-        <span className="rounded-lg bg-[rgba(167,139,250,.18)] px-2.5 py-1 text-[#c4b5fd]">{due} belum diisi</span>
+        <StatusBadge status="SUCCESS" label={`${filled} terisi`} showDot={false} />
+        <StatusBadge status="PENDING" label={`${due} belum diisi`} showDot={false} />
       </div>
       <ul className="flex flex-col gap-2">
         {items.length === 0 && <li className="text-sm text-[#94a3c8]">Semua target bulan ini sudah terisi.</li>}

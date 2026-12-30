@@ -45,6 +45,8 @@ import { toPng } from "html-to-image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/ui/select-field";
+import { formatDateTime } from "@/lib/format";
 
 interface Asset {
   id: number;
@@ -615,23 +617,23 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                     {type === "PLN" && (
                       <div className="space-y-1.5">
                         <Label htmlFor="bulk_sku_override">SKU Token</Label>
-                        <select
+                        <SelectField
                           id="bulk_sku_override"
                           disabled={
                             bulkStatus === "running" || bulkStatus === "paused"
                           }
                           value={bulkSkuOverride}
-                          onChange={(e) => setBulkSkuOverride(e.target.value)}
-                          className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <option value="default">Sesuai SKU Default Aset</option>
-                          <option value="pln50">PLN 50.000 (pln50)</option>
-                        </select>
+                          onValueChange={setBulkSkuOverride}
+                          options={[
+                            { value: "default", label: "Sesuai SKU Default Aset" },
+                            { value: "pln50", label: "PLN 50.000 (pln50)" },
+                          ]}
+                        />
                       </div>
                     )}
                     <div className="space-y-1.5">
                       <Label>Total Antrian</Label>
-                      <div className="flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 tabular-nums">
+                      <div className="flex h-10 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 tabular-nums">
                         {selectedIds.length} Stasiun
                       </div>
                     </div>
@@ -962,7 +964,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
               {type === "PLN" && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
                   <span className="text-xs font-medium text-slate-500">
-                    Nomor Token Listrik
+                    Nomor Token PLN
                   </span>
 
                   {(() => {
@@ -981,7 +983,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                         onClick={() =>
                           tokenCode !== "-" && copyToClipboard(tokenCode)
                         }
-                        className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
+                        className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
                       >
                         <span className="font-mono text-xl font-bold tracking-wider text-slate-900 break-all">
                           {tokenCode}
@@ -1089,7 +1091,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                 <button
                   type="button"
                   onClick={() => setShowDebug(!showDebug)}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
                   <span className="flex items-center gap-2">
                     Response Log Server
@@ -1133,7 +1135,7 @@ export function AssetTable({ assets, type }: AssetTableProps) {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    const text = `ID Pelanggan: ${resultModal.customer_no}\nToken/SN: ${resultModal.sn}\nWaktu: ${new Date().toLocaleString("id-ID")}`;
+                    const text = `ID Pelanggan: ${resultModal.customer_no}\nToken/SN: ${resultModal.sn}\nWaktu: ${formatDateTime(new Date())}`;
                     copyToClipboard(text);
                   }}
                 >

@@ -408,7 +408,7 @@ export class TopupOrchestrator {
       return {
         success: true,
         transaction: tx,
-        message: `Status transaksi sudah Sukses`,
+        message: `Status transaksi sudah Berhasil`,
       };
     }
 

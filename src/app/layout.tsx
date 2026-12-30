@@ -35,10 +35,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${sora.variable} ${jetbrains.variable} theme-aurora aurora-bg font-sans antialiased`}
-      >
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${inter.variable} ${sora.variable} ${jetbrains.variable}`}
+    >
+      <body className="theme-aurora aurora-bg font-sans antialiased">
         {children}
       </body>
     </html>

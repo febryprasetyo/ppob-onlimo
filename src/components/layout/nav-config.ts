@@ -47,8 +47,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ name: "Jadwal Isi Ulang", href: "/recurring", icon: CalendarClock }],
   },
   {
-    label: "Kasir PPOB",
-    items: [{ name: "Transaksi Baru", href: "/topup", icon: Wallet }],
+    label: "Transaksi Umum",
+    items: [{ name: "Kasir PPOB", href: "/topup", icon: Wallet }],
   },
   {
     label: "Keuangan",

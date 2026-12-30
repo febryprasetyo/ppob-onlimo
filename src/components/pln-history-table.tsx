@@ -26,6 +26,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
+import { formatDate, formatTime } from "@/lib/format";
 
 interface TrxData {
   ref_id: string;
@@ -228,7 +229,7 @@ export function PlnHistoryTable({
             <TableRow className="hover:bg-transparent">
               <TableHead className="pl-6">Waktu</TableHead>
               <TableHead>Stasiun &amp; ID Meter</TableHead>
-              <TableHead>Token Listrik (SN)</TableHead>
+              <TableHead>Token PLN (SN)</TableHead>
               <TableHead className="text-center">Status</TableHead>
               <TableHead className="text-center">Status WA</TableHead>
               <TableHead className="text-right pr-6">Aksi</TableHead>
@@ -263,18 +264,10 @@ export function PlnHistoryTable({
                   <TableRow key={trx.ref_id}>
                     <TableCell className="pl-6 align-top">
                       <p className="font-medium text-slate-900 tabular-nums">
-                        {new Date(trx.created_at).toLocaleDateString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {formatDate(trx.created_at)}
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums">
-                        {new Date(trx.created_at).toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        WIB
+                        {formatTime(trx.created_at)}
                       </p>
                     </TableCell>
                     <TableCell className="align-top">
@@ -292,7 +285,7 @@ export function PlnHistoryTable({
                             type="button"
                             onClick={() => copyToClipboard(tokenCode.trim())}
                             title="Klik untuk menyalin token"
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-sm font-semibold text-slate-900 transition-colors hover:border-blue-400 hover:bg-blue-50"
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-sm font-semibold text-slate-900 transition-colors hover:border-blue-400 hover:bg-blue-50"
                           >
                             <span>{tokenCode.trim()}</span>
                           </button>
@@ -320,10 +313,7 @@ export function PlnHistoryTable({
                         <div className="inline-flex flex-col items-center gap-0.5">
                           <StatusBadge status="WA_SENT" label="Terkirim" />
                           <span className="text-[11px] text-slate-500 tabular-nums">
-                            {new Date(trx.wa_sent_at!).toLocaleTimeString(
-                              "id-ID",
-                              { hour: "2-digit", minute: "2-digit" }
-                            )}
+                            {formatTime(trx.wa_sent_at!)}
                           </span>
                         </div>
                       ) : (

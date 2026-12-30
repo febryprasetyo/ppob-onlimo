@@ -55,7 +55,7 @@ export function buildSummaryDraft(params: {
   );
 
   return {
-    title: `LAPORAN TRANSAKSI ${activeTab === "pln" ? "LISTRIK PRABAYAR" : "PAKET DATA ORBIT"}`,
+    title: `LAPORAN TRANSAKSI ${activeTab === "pln" ? "TOKEN PLN" : "INTERNET ORBIT"}`,
     subtitle: `Periode: ${reportMonthLabel}`,
     idColumnLabel: activeTab === "pln" ? "ID Pelanggan" : "No HP Orbit",
     totalLabel: "TOTAL",

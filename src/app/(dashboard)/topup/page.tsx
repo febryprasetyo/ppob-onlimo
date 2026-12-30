@@ -64,6 +64,8 @@ import {
   resolveEmoneyProductForAmount,
 } from "@/lib/topup/emoney-sku-resolver";
 import { TopupReceiptModal } from "@/components/topup/topup-receipt-modal";
+import { SelectField } from "@/components/ui/select-field";
+import { formatDateTime } from "@/lib/format";
 
 const CATEGORIES: {
   id: TopupCategory;
@@ -624,7 +626,7 @@ export default function TopupMerchantPage() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Kasir PPOB · Transaksi Baru"
+        title="Kasir PPOB"
         description="Transaksi sekali beli untuk pulsa, paket data, e-money, token PLN, dan tagihan internet."
       />
 
@@ -785,44 +787,27 @@ export default function TopupMerchantPage() {
                         ))}
                       </div>
 
-                      <div className="inline-flex rounded-lg bg-slate-100 p-1">
-                        <button
-                          type="button"
-                          onClick={() => {
+                      <Tabs
+                        value={emoneyMode}
+                        onValueChange={(value) => {
+                          if (value === "FIXED") {
+                            setEmoneyMode("FIXED");
+                            setSelectedProduct(null);
+                          } else {
                             setEmoneyMode("VARIABLE");
                             if (selectedBrandFilter === "ALL") {
                               setSelectedBrandFilter("DANA");
                             }
-                            setInquiryResult(null);
-                            setInquiryError(null);
-                          }}
-                          className={cn(
-                            "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                            emoneyMode === "VARIABLE"
-                              ? "bg-white text-slate-900 shadow-xs"
-                              : "text-slate-600 hover:text-slate-900"
-                          )}
-                        >
-                          Input / Bebas Nominal
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmoneyMode("FIXED");
-                            setSelectedProduct(null);
-                            setInquiryResult(null);
-                            setInquiryError(null);
-                          }}
-                          className={cn(
-                            "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                            emoneyMode === "FIXED"
-                              ? "bg-white text-slate-900 shadow-xs"
-                              : "text-slate-600 hover:text-slate-900"
-                          )}
-                        >
-                          Nominal Tetap
-                        </button>
-                      </div>
+                          }
+                          setInquiryResult(null);
+                          setInquiryError(null);
+                        }}
+                      >
+                        <TabsList aria-label="Jenis nominal">
+                          <TabsTrigger value="VARIABLE">Nominal Bebas</TabsTrigger>
+                          <TabsTrigger value="FIXED">Nominal Tetap</TabsTrigger>
+                        </TabsList>
+                      </Tabs>
 
                       <div className="space-y-1.5">
                         <Label htmlFor="topup-target-emoney">
@@ -906,7 +891,7 @@ export default function TopupMerchantPage() {
                             ))}
                           </div>
 
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                             {selectedProduct ? (
                               selectedProduct.flow_type === "PREPAID" ? (
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -987,7 +972,7 @@ export default function TopupMerchantPage() {
                               {inquiryError && (
                                 <div
                                   role="alert"
-                                  className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
+                                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
                                 >
                                   <AlertCircle
                                     className="h-4 w-4 shrink-0 mt-0.5 text-rose-600"
@@ -1119,7 +1104,7 @@ export default function TopupMerchantPage() {
                       {inquiryError && (
                         <div
                           role="alert"
-                          className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
+                          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
                         >
                           <AlertCircle
                             className="h-4 w-4 shrink-0 mt-0.5 text-rose-600"
@@ -1156,7 +1141,7 @@ export default function TopupMerchantPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs text-slate-500">Biaya Admin</p>
                       <p className="mt-1 font-semibold text-slate-900 tabular-nums">
                         Rp{" "}
@@ -1165,19 +1150,19 @@ export default function TopupMerchantPage() {
                         )}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs text-slate-500">Periode Tagihan</p>
                       <p className="mt-1 font-semibold text-slate-900">
                         {inquiryResult.bill_period || "-"}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs text-slate-500">Batas Waktu</p>
                       <p className="mt-1 font-semibold text-amber-700">
                         15 Menit
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs text-slate-500">Status</p>
                       <p className="mt-1 font-semibold text-emerald-700">
                         Siap Dibayar
@@ -1212,7 +1197,7 @@ export default function TopupMerchantPage() {
                           value={searchProduct}
                           onChange={(e) => setSearchProduct(e.target.value)}
                           placeholder="Cari nominal atau SKU..."
-                          className="pl-9 h-9"
+                          className="pl-9"
                         />
                       </div>
                     </div>
@@ -1429,37 +1414,39 @@ export default function TopupMerchantPage() {
                   }}
                 />
 
-                <select
-                  value={historyFilterCategory}
-                  onChange={(e) => {
-                    setHistoryFilterCategory(e.target.value);
-                    setHistoryPage(1);
-                  }}
+                <SelectField
                   aria-label="Filter kategori topup"
-                  className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                >
-                  <option value="ALL">Semua Kategori</option>
-                  <option value="PULSA">Pulsa</option>
-                  <option value="PAKET_DATA">Paket Data</option>
-                  <option value="EMONEY">E-Money</option>
-                  <option value="PLN_TOKEN">Token PLN</option>
-                  <option value="INTERNET_BILL">IndiHome</option>
-                </select>
-
-                <select
-                  value={historyFilterStatus}
-                  onChange={(e) => {
-                    setHistoryFilterStatus(e.target.value);
+                  className="w-full sm:w-44"
+                  value={historyFilterCategory}
+                  onValueChange={(value) => {
+                    setHistoryFilterCategory(value);
                     setHistoryPage(1);
                   }}
+                  options={[
+                    { value: "ALL", label: "Semua Kategori" },
+                    { value: "PULSA", label: "Pulsa" },
+                    { value: "PAKET_DATA", label: "Paket Data" },
+                    { value: "EMONEY", label: "E-Money" },
+                    { value: "PLN_TOKEN", label: "Token PLN" },
+                    { value: "INTERNET_BILL", label: "IndiHome" },
+                  ]}
+                />
+
+                <SelectField
                   aria-label="Filter status topup"
-                  className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                >
-                  <option value="ALL">Semua Status</option>
-                  <option value="SUCCESS">Berhasil</option>
-                  <option value="PENDING">Pending</option>
-                  <option value="FAILED">Gagal</option>
-                </select>
+                  className="w-full sm:w-40"
+                  value={historyFilterStatus}
+                  onValueChange={(value) => {
+                    setHistoryFilterStatus(value);
+                    setHistoryPage(1);
+                  }}
+                  options={[
+                    { value: "ALL", label: "Semua Status" },
+                    { value: "SUCCESS", label: "Berhasil" },
+                    { value: "PENDING", label: "Pending" },
+                    { value: "FAILED", label: "Gagal" },
+                  ]}
+                />
               </div>
 
               <Button onClick={fetchHistory} variant="outline">
@@ -1519,13 +1506,7 @@ export default function TopupMerchantPage() {
                                 {item.reference}
                               </p>
                               <p className="text-xs text-slate-500 tabular-nums">
-                                {new Date(item.created_at).toLocaleString(
-                                  "id-ID",
-                                  {
-                                    dateStyle: "medium",
-                                    timeStyle: "short",
-                                  }
-                                )}
+                                {formatDateTime(item.created_at)}
                               </p>
                             </TableCell>
 

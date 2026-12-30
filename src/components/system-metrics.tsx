@@ -101,7 +101,7 @@ export function SystemMetrics() {
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
             <span>Total Stasiun</span>
           </div>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
             Aktif
           </span>
         </div>
@@ -119,7 +119,7 @@ export function SystemMetrics() {
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
             <span>Performa 24 Jam</span>
           </div>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
             {data.performance.total_transactions_24h} trx
           </span>
         </div>

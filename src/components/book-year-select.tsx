@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { SelectField } from "@/components/ui/select-field";
 
 interface BookYearSelectProps {
   id: string;
@@ -12,20 +13,15 @@ interface BookYearSelectProps {
 export function BookYearSelect({ id, year, years, onChange }: BookYearSelectProps) {
   const options = years.includes(year) ? years : [year, ...years].sort((a, b) => b - a);
   return (
-    <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-700">
+    <label htmlFor={id} className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-slate-700">
       Tahun Buku
-      <select
+      <SelectField
         id={id}
-        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-        value={year}
-        onChange={(e) => onChange(Number(e.target.value))}
-      >
-        {options.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
+        className="w-28 tabular-nums"
+        value={String(year)}
+        onValueChange={(value) => onChange(Number(value))}
+        options={options.map((y) => ({ value: String(y), label: String(y) }))}
+      />
     </label>
   );
 }

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { toPng } from "html-to-image";
+import { formatDateTime } from "@/lib/format";
 
 interface ReceiptModalProps {
   open: boolean;
@@ -151,7 +152,7 @@ export function ReceiptModal({
             {type === "PLN" && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
                 <span className="text-xs font-medium text-slate-500">
-                  Token Listrik Prabayar
+                  Nomor Token PLN
                 </span>
                 {(() => {
                   let tokenCode = sn || "-";
@@ -165,7 +166,7 @@ export function ReceiptModal({
                       onClick={() =>
                         tokenCode !== "-" && copyToClipboard(tokenCode)
                       }
-                      className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
+                      className="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-blue-400"
                     >
                       <span className="font-mono text-xl font-bold tracking-wider text-slate-900 break-all">
                         {tokenCode}
@@ -275,21 +276,13 @@ export function ReceiptModal({
               <div className="flex justify-between py-2.5 gap-4">
                 <span className="text-slate-500">Harga Provider</span>
                 <span className="font-semibold text-emerald-700 tabular-nums">
-                  Rp {price?.toLocaleString("id-ID") || "0"}
+                  Rp {Number(price || 0).toLocaleString("id-ID")}
                 </span>
               </div>
               <div className="flex justify-between py-2.5 gap-4">
                 <span className="text-slate-500">Waktu Transaksi</span>
                 <span className="text-xs text-slate-600 tabular-nums">
-                  {created_at
-                    ? new Date(created_at).toLocaleString("id-ID", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : new Date().toLocaleString("id-ID")}
+                  {formatDateTime(created_at || new Date())}
                 </span>
               </div>
               <div className="flex justify-between py-2.5 gap-4">
@@ -306,7 +299,7 @@ export function ReceiptModal({
               <button
                 type="button"
                 onClick={() => setShowDebug(!showDebug)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2">
                   Inquiry Debug Response
@@ -348,18 +341,13 @@ export function ReceiptModal({
                         }\nNomor Tujuan: ${customer_no || "-"}\nSN: ${
                           sn || "-"
                         }\nRef ID: ${ref_id || "-"}\nHarga: Rp ${
-                          price?.toLocaleString("id-ID") || "0"
-                        }\n\nWaktu: ${(created_at
-                          ? new Date(created_at)
-                          : new Date()
-                        ).toLocaleString("id-ID")}`
-                      : `STRUK ${type}\nStasiun: ${station_name}\nID Pelanggan: ${customer_no}\nToken/SN: ${sn}\nRef ID: ${ref_id}\n\nWaktu: ${new Date().toLocaleString(
-                          "id-ID"
-                        )}`;
+                          Number(price || 0).toLocaleString("id-ID")
+                        }\n\nWaktu: ${formatDateTime(created_at || new Date())}`
+                      : `STRUK ${type}\nStasiun: ${station_name}\nID Pelanggan: ${customer_no}\nToken/SN: ${sn}\nRef ID: ${ref_id}\n\nWaktu: ${formatDateTime(created_at || new Date())}`;
                   copyToClipboard(text);
                 }}
               >
-                Copy Teks
+                Salin Teks
               </Button>
               <Button onClick={downloadReceipt} disabled={downloading}>
                 {downloading ? (

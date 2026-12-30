@@ -55,14 +55,52 @@ export const inquiryPln = async (customerNo: string) => {
   }
 };
 
+export interface MissingSkuUsage {
+  sku: string;
+  usedBy: string[];
+}
+
 /**
- * Sync Price List from Digiflazz API to Database
+ * SKU yang masih dipakai stasiun atau Internet CCTV, tetapi tidak ada lagi di daftar harga.
+ */
+const findMissingSkusInUse = async (): Promise<MissingSkuUsage[]> => {
+  const sources = [
+    { label: "stasiun PLN", query: db("assets_pln") },
+    { label: "stasiun Orbit", query: db("assets_orbit") },
+    { label: "lokasi Internet CCTV", query: db("recurring_targets").where("is_active", true) },
+    { label: "grup Internet CCTV", query: db("recurring_groups").where("is_active", true) },
+  ];
+
+  const usage = new Map<string, string[]>();
+  for (const { label, query } of sources) {
+    const rows: { default_sku: string; total: string }[] = await query
+      .whereNotNull("default_sku")
+      .whereNot("default_sku", "")
+      .whereNotIn("default_sku", db("digiflazz_products").select("buyer_sku_code"))
+      .groupBy("default_sku")
+      .orderBy("default_sku")
+      .select("default_sku", db.raw("count(*) as total"));
+
+    for (const row of rows) {
+      const sku = row.default_sku;
+      usage.set(sku, [...(usage.get(sku) ?? []), `${row.total} ${label}`]);
+    }
+  }
+
+  return Array.from(usage, ([sku, usedBy]) => ({ sku, usedBy }));
+};
+
+/**
+ * Sync Price List from Digiflazz API to Database.
+ * Produk yang tidak ada lagi di respons Digiflazz ikut dihapus dari database.
  */
 export const syncPriceListToDb = async (
   syncedBy: string = "digiflazz_sync"
 ): Promise<{
   success: boolean;
   count?: number;
+  removedCount?: number;
+  missingSkusInUse?: MissingSkuUsage[];
   topupSync?: DigiflazzSyncResult;
   message?: string;
 }> => {
@@ -83,7 +121,17 @@ export const syncPriceListToDb = async (
     
     if (resJson.data && Array.isArray(resJson.data)) {
       const products = resJson.data;
-      
+
+      // Daftar kosong hampir pasti gangguan di Digiflazz; jangan sampai menghapus semua produk.
+      if (products.length === 0) {
+        return {
+          success: false,
+          message: "Digiflazz mengirim daftar harga kosong. Daftar harga tersimpan tidak diubah.",
+        };
+      }
+
+      let removedCount = 0;
+
       // Batch Upsert (Knex internal batching or chunking is better for performance)
       await db.transaction(async (trx) => {
         const chunks = [];
@@ -114,13 +162,16 @@ export const syncPriceListToDb = async (
             .onConflict("buyer_sku_code")
             .merge();
         }
+
+        removedCount = await trx("digiflazz_products")
+          .whereNotIn("buyer_sku_code", products.map((p: { buyer_sku_code: string }) => p.buyer_sku_code))
+          .del();
       });
 
-      const topupSync = products.length > 0
-        ? await syncDigiflazzToTopupCatalog(syncedBy)
-        : undefined;
+      const topupSync = await syncDigiflazzToTopupCatalog(syncedBy);
+      const missingSkusInUse = await findMissingSkusInUse();
 
-      return { success: true, count: products.length, topupSync };
+      return { success: true, count: products.length, removedCount, missingSkusInUse, topupSync };
     } else {
       return { 
         success: false, 

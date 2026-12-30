@@ -193,6 +193,19 @@ export async function POST(req: Request) {
       );
     }
 
+    // Tanpa harga katalog, lokasi ini akan ditagih Rp 0
+    const unpriced = recurringTargets.filter((row) => row.price == null);
+    if (unpriced.length > 0) {
+      return NextResponse.json(
+        {
+          error: `Produk sudah tidak ada di Digiflazz, ganti SKU dulu: ${unpriced
+            .map((row) => `${row.nama_lokasi} (${row.default_sku})`)
+            .join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
+
     // Helper to group PLN & Orbit assets by SKU
     const groupAssets = (assets: AssetInvoiceRow[]) => {
       const groups: Record<

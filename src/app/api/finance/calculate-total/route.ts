@@ -127,6 +127,19 @@ export async function POST(req: Request) {
         .orderBy("recurring_targets.nama_lokasi", "asc");
     }
 
+    // Tanpa harga katalog, lokasi ini akan ditagih Rp 0
+    const unpriced = recurringRows.filter((row) => row.price == null);
+    if (unpriced.length > 0) {
+      return NextResponse.json(
+        {
+          error: `Produk sudah tidak ada di Digiflazz, ganti SKU dulu: ${unpriced
+            .map((row) => `${row.nama_lokasi} (${row.default_sku})`)
+            .join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
+
     const calculateGroupTotal = (assets: AssetPriceRow[]) => {
       let total = 0;
       for (const asset of assets) {

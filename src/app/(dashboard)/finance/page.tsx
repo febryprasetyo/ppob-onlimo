@@ -41,6 +41,8 @@ import { TablePagination, usePagination } from "@/components/ui/table-pagination
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { NewInvoiceDialog } from "@/components/finance/new-invoice-dialog";
+import { BookClosingPanel } from "@/components/finance/book-closing-panel";
+import { BookYearSelect } from "@/components/book-year-select";
 
 interface InvoiceSummaryRow {
   id: string;
@@ -92,7 +94,12 @@ function FinancePageContent() {
     scope: "all",
   });
 
+  const [bookYear, setBookYear] = useState(new Date().getFullYear());
+  const [bookYears, setBookYears] = useState<number[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   const invPagination = usePagination(invoices, 10);
+  const setInvoicePage = invPagination.setPage;
   const realizationPagination = usePagination(report?.details ?? [], 15);
 
   const onTabChange = (value: string) => {
@@ -101,19 +108,33 @@ function FinancePageContent() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const fetchInvoices = useCallback(async () => {
+  const fetchBookYears = useCallback(async () => {
     try {
-      const res = await fetch("/api/finance/invoices");
+      const res = await fetch("/api/finance/book-years");
+      const json = await res.json();
+      if (json.success) {
+        setBookYears(json.data.years);
+        setIsAdmin(json.data.is_admin);
+      }
+    } catch {
+      // Pilihan tahun tetap menampilkan tahun berjalan
+    }
+  }, []);
+
+  const fetchInvoices = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const res = await fetch(`/api/finance/invoices?year=${bookYear}`, { signal });
       const json = await res.json();
       if (json.success) setInvoices(json.data);
     } catch {
+      if (signal?.aborted) return;
       toast({
         title: "Gagal Memuat Invoice",
         description: "Tidak dapat mengambil daftar pengajuan deposit.",
         variant: "error",
       });
     }
-  }, [toast]);
+  }, [bookYear, toast]);
 
   const fetchReport = useCallback(async () => {
     try {
@@ -221,8 +242,15 @@ function FinancePageContent() {
   };
 
   useEffect(() => {
-    fetchInvoices();
-  }, [fetchInvoices]);
+    fetchBookYears();
+  }, [fetchBookYears]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setInvoicePage(1);
+    fetchInvoices(controller.signal);
+    return () => controller.abort();
+  }, [fetchInvoices, setInvoicePage]);
 
   useEffect(() => {
     fetchReport();
@@ -253,15 +281,26 @@ function FinancePageContent() {
           <TabsTrigger value="realization">
             Laporan Realisasi
           </TabsTrigger>
+          <TabsTrigger value="closing">
+            Tutup Buku
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="deposit" className="mt-0">
           <Card className="overflow-hidden">
-            <CardHeader className="border-b border-slate-100">
-              <CardTitle>Riwayat Pengajuan Dana</CardTitle>
-              <CardDescription>
-                Daftar pengajuan deposit dan status pembayaran invoice.
-              </CardDescription>
+            <CardHeader className="border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1.5">
+                <CardTitle>Riwayat Pengajuan Dana</CardTitle>
+                <CardDescription>
+                  Daftar pengajuan deposit dan status pembayaran invoice.
+                </CardDescription>
+              </div>
+              <BookYearSelect
+                id="invoice-year"
+                year={bookYear}
+                years={bookYears}
+                onChange={setBookYear}
+              />
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -282,7 +321,7 @@ function FinancePageContent() {
                         <TableCell colSpan={6} className="p-0">
                           <EmptyState
                             icon={FileText}
-                            title="Belum ada pengajuan deposit"
+                            title={`Belum ada pengajuan deposit tahun ${bookYear}`}
                             description="Buat pengajuan deposit baru untuk memulai."
                           />
                         </TableCell>
@@ -542,13 +581,26 @@ function FinancePageContent() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="closing" className="mt-0">
+          <BookClosingPanel
+            year={bookYear}
+            years={bookYears}
+            isAdmin={isAdmin}
+            onYearChange={setBookYear}
+          />
+        </TabsContent>
       </Tabs>
 
       <NewInvoiceDialog
         open={newInvOpen}
         onOpenChange={setNewInvOpen}
-        onSuccess={() => {
-          fetchInvoices();
+        onSuccess={(invoice) => {
+          // Tampilkan tahun buku tempat pengajuan baru ini masuk
+          const invoiceYear = Number(invoice.invoice_no.slice(4, 8));
+          if (invoiceYear === bookYear) fetchInvoices();
+          else setBookYear(invoiceYear);
+          fetchBookYears();
           toast({
             title: "Invoice Dibuat",
             description: "Pengajuan deposit baru berhasil disimpan.",

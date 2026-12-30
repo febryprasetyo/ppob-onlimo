@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { bookYearRange, parseBookYear } from "@/lib/book-year";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -27,6 +28,12 @@ export async function GET(req: Request) {
 
     if (status && status !== "ALL") {
       query = query.where("status", status.toUpperCase());
+    }
+
+    const year = parseBookYear(searchParams.get("year"));
+    if (year !== null) {
+      const { start, end } = bookYearRange(year);
+      query = query.where("created_at", ">=", start).where("created_at", "<", end);
     }
 
     if (startDate) {

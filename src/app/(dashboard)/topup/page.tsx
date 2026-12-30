@@ -50,6 +50,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BookYearSelect } from "@/components/book-year-select";
 import { cn } from "@/lib/utils";
 import {
   detectPhoneProvider,
@@ -195,6 +196,8 @@ export default function TopupMerchantPage() {
   const [historySearch, setHistorySearch] = useState("");
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(15);
+  const [historyYear, setHistoryYear] = useState(new Date().getFullYear());
+  const [historyYears, setHistoryYears] = useState<number[]>([]);
   const [historyPagination, setHistoryPagination] = useState({
     total: 0,
     totalPages: 1,
@@ -504,6 +507,7 @@ export default function TopupMerchantPage() {
         category: historyFilterCategory,
         status: historyFilterStatus,
         q: historySearch,
+        year: String(historyYear),
         page: String(historyPage),
         limit: String(historyPageSize),
       });
@@ -524,7 +528,16 @@ export default function TopupMerchantPage() {
     if (activeTab === "history") {
       fetchHistory();
     }
-  }, [activeTab, historyFilterCategory, historyFilterStatus, historyPage, historyPageSize]);
+  }, [activeTab, historyFilterCategory, historyFilterStatus, historyPage, historyPageSize, historyYear]);
+
+  useEffect(() => {
+    fetch("/api/finance/book-years")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setHistoryYears(json.data.years);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleCheckStatus = async (reference: string) => {
     setCheckingStatusRef(reference);
@@ -1405,6 +1418,16 @@ export default function TopupMerchantPage() {
                     className="pl-10"
                   />
                 </div>
+
+                <BookYearSelect
+                  id="topup-history-year"
+                  year={historyYear}
+                  years={historyYears}
+                  onChange={(year) => {
+                    setHistoryYear(year);
+                    setHistoryPage(1);
+                  }}
+                />
 
                 <select
                   value={historyFilterCategory}

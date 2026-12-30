@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getClosing } from "@/lib/book-year";
 import {
   formatRecurringInvoiceDescription,
   roundUpToThousand,
@@ -107,6 +108,13 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Pilih minimal 1 aset atau layanan berkala untuk diajukan" },
         { status: 400 }
+      );
+    }
+
+    if (await getClosing(periodYear)) {
+      return NextResponse.json(
+        { error: `Tahun buku ${periodYear} sudah ditutup, pengajuan baru tidak bisa dibuat` },
+        { status: 409 }
       );
     }
 

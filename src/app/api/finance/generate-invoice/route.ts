@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMissingPriceError } from "@/lib/invoice-pricing";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getClosing } from "@/lib/book-year";
@@ -193,17 +194,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Tanpa harga katalog, lokasi ini akan ditagih Rp 0
-    const unpriced = recurringTargets.filter((row) => row.price == null);
-    if (unpriced.length > 0) {
-      return NextResponse.json(
-        {
-          error: `Produk sudah tidak ada di Digiflazz, ganti SKU dulu: ${unpriced
-            .map((row) => `${row.nama_lokasi} (${row.default_sku})`)
-            .join(", ")}`,
-        },
-        { status: 400 }
-      );
+    const missingPriceError = getMissingPriceError([
+      ...plnAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...orbitAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...recurringTargets.map((t) => ({ name: t.nama_lokasi, sku: t.default_sku, price: t.price })),
+    ]);
+    if (missingPriceError) {
+      return NextResponse.json({ error: missingPriceError }, { status: 400 });
     }
 
     // Helper to group PLN & Orbit assets by SKU
@@ -224,9 +221,7 @@ export async function POST(req: Request) {
           };
         }
 
-        const price = Number(
-          asset.price || (sku.startsWith("pln") ? 100000 : 135000)
-        );
+        const price = Number(asset.price);
         const roundedUp = roundUpToThousand(price);
 
         groups[sku].count++;

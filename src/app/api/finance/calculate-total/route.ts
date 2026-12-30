@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMissingPriceError } from "@/lib/invoice-pricing";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import {
@@ -9,6 +10,7 @@ import {
 interface AssetPriceRow {
   price: number | string | null;
   default_sku: string | null;
+  nama_stasiun: string;
 }
 
 interface RecurringCalcRow {
@@ -82,7 +84,7 @@ export async function POST(req: Request) {
           "digiflazz_products.buyer_sku_code"
         )
         .whereIn("assets_pln.id", validPlnIds)
-        .select("digiflazz_products.price", "assets_pln.default_sku");
+        .select("digiflazz_products.price", "assets_pln.default_sku", "assets_pln.nama_stasiun");
     }
 
     // 2. Get Selected Orbit assets
@@ -95,7 +97,7 @@ export async function POST(req: Request) {
           "digiflazz_products.buyer_sku_code"
         )
         .whereIn("assets_orbit.id", validOrbitIds)
-        .select("digiflazz_products.price", "assets_orbit.default_sku");
+        .select("digiflazz_products.price", "assets_orbit.default_sku", "assets_orbit.nama_stasiun");
     }
 
     // 3. Get Selected Recurring targets
@@ -127,26 +129,19 @@ export async function POST(req: Request) {
         .orderBy("recurring_targets.nama_lokasi", "asc");
     }
 
-    // Tanpa harga katalog, lokasi ini akan ditagih Rp 0
-    const unpriced = recurringRows.filter((row) => row.price == null);
-    if (unpriced.length > 0) {
-      return NextResponse.json(
-        {
-          error: `Produk sudah tidak ada di Digiflazz, ganti SKU dulu: ${unpriced
-            .map((row) => `${row.nama_lokasi} (${row.default_sku})`)
-            .join(", ")}`,
-        },
-        { status: 400 }
-      );
+    const missingPriceError = getMissingPriceError([
+      ...plnAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...orbitAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...recurringRows.map((t) => ({ name: t.nama_lokasi, sku: t.default_sku, price: t.price })),
+    ]);
+    if (missingPriceError) {
+      return NextResponse.json({ error: missingPriceError }, { status: 400 });
     }
 
     const calculateGroupTotal = (assets: AssetPriceRow[]) => {
       let total = 0;
       for (const asset of assets) {
-        const sku = asset.default_sku || "unknown";
-        const price = Number(
-          asset.price || (sku.startsWith("pln") ? 100000 : 135000)
-        );
+        const price = Number(asset.price);
         total += roundUpToThousand(price);
       }
       return total;

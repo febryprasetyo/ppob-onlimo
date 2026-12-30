@@ -2,19 +2,25 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-const secretKey = "secret_key_ppob_onlimo";
-const key = new TextEncoder().encode(secretKey);
+// Tidak ada nilai cadangan: kunci yang tertulis di kode bisa dipakai siapa pun untuk memalsukan sesi.
+function getKey() {
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new Error("SESSION_SECRET belum diatur di .env (minimal 32 karakter)");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export async function encrypt(payload: any) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(key);
+    .sign(getKey());
 }
 
 export async function decrypt(input: string): Promise<any> {
-  const { payload } = await jwtVerify(input, key, {
+  const { payload } = await jwtVerify(input, getKey(), {
     algorithms: ["HS256"],
   });
   return payload;
@@ -37,7 +43,12 @@ export async function getSession() {
   const cookieStore = await cookies();
   const session = cookieStore.get("session")?.value;
   if (!session) return null;
-  return await decrypt(session);
+  try {
+    return await decrypt(session);
+  } catch {
+    // Cookie rusak, kedaluwarsa, atau ditandatangani kunci lama: anggap belum login.
+    return null;
+  }
 }
 
 export async function updateSession(request: NextRequest) {

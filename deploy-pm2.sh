@@ -10,6 +10,12 @@ set -e
 
 echo "🚀 Starting Deployment Process..."
 
+# 0. Login needs SESSION_SECRET. Generate it once; later deploys keep it.
+if [ -z "$SESSION_SECRET" ] && ! grep -qE '^SESSION_SECRET=.+' .env 2>/dev/null; then
+    echo "🔑 Generating SESSION_SECRET in .env (everyone has to log in again once)..."
+    printf '\nSESSION_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+fi
+
 # 1. Install dependencies (Optional, uncomment if needed)
 # echo "📦 Installing dependencies..."
 # npm install

@@ -9,7 +9,6 @@ import {
   Globe,
   Search,
   RefreshCw,
-  ShieldCheck,
   AlertCircle,
   Upload,
   Receipt,
@@ -58,11 +57,6 @@ import {
   PROVIDER_DETAILS,
 } from "@/lib/topup/phone-prefix-detector";
 import { TopupProduct, TopupCategory } from "@/lib/topup/types";
-import {
-  DEFAULT_EMONEY_QUICK_AMOUNTS,
-  buildEmoneyQuickOptions,
-  resolveEmoneyProductForAmount,
-} from "@/lib/topup/emoney-sku-resolver";
 import { TopupReceiptModal } from "@/components/topup/topup-receipt-modal";
 import { SelectField } from "@/components/ui/select-field";
 import { formatDateTime } from "@/lib/format";
@@ -99,19 +93,23 @@ const CATEGORIES: {
   },
   {
     id: "INTERNET_BILL",
-    name: "IndiHome",
+    name: "Tagihan Internet",
     icon: Globe,
-    desc: "Tagihan internet",
+    desc: "IndiHome, XL Home",
   },
 ];
 
-const EMONEY_BRANDS = [
-  { id: "ALL", name: "Semua" },
-  { id: "DANA", name: "DANA" },
-  { id: "GOPAY", name: "GoPay" },
-  { id: "OVO", name: "OVO" },
-  { id: "SHOPEEPAY", name: "ShopeePay" },
-  { id: "LINKAJA", name: "LinkAja" },
+const EMONEY_BRAND_NAMES: Record<string, string> = {
+  DANA: "DANA",
+  GOPAY: "GoPay",
+  OVO: "OVO",
+  SHOPEEPAY: "ShopeePay",
+  LINKAJA: "LinkAja",
+};
+
+const INTERNET_PROVIDERS = [
+  { brand: "INDIHOME", name: "IndiHome" },
+  { brand: "XLHOME", name: "XL Home" },
 ];
 
 export default function TopupMerchantPage() {
@@ -135,46 +133,30 @@ export default function TopupMerchantPage() {
   const [autoDetectedProvider, setAutoDetectedProvider] =
     useState<PhoneProvider>("UNKNOWN");
 
-  // E-Money specific
-  const [emoneyMode, setEmoneyMode] = useState<"FIXED" | "VARIABLE">(
-    "VARIABLE"
-  );
-  const [customAmount, setCustomAmount] = useState<number>(50000);
+  // Tagihan internet
   const [inquiryResult, setInquiryResult] = useState<any | null>(null);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
   const [checkingInquiry, setCheckingInquiry] = useState(false);
 
-  const emoneyQuickOptions = useMemo(
+  // Hanya brand yang punya produk ber-SKU
+  const emoneyBrands = useMemo(
     () =>
-      buildEmoneyQuickOptions(
-        products,
-        selectedBrandFilter,
-        DEFAULT_EMONEY_QUICK_AMOUNTS
-      ),
-    [products, selectedBrandFilter]
+      Array.from(
+        new Set(
+          products
+            .filter((p) => p.category === "EMONEY" && p.nominal_type === "FIXED")
+            .map((p) => p.brand.toUpperCase())
+        )
+      ).sort(),
+    [products]
   );
 
-  const resolvedEmoney = useMemo(() => {
-    if (selectedCategory !== "EMONEY" || emoneyMode !== "VARIABLE") {
-      return null;
-    }
-    return resolveEmoneyProductForAmount(
-      products,
-      selectedBrandFilter,
-      customAmount
-    );
-  }, [selectedCategory, emoneyMode, products, selectedBrandFilter, customAmount]);
+  const internetProducts = products.filter((p) => p.category === "INTERNET_BILL");
+  const missingInternetProviders = INTERNET_PROVIDERS.filter(
+    ({ brand }) => !internetProducts.some((p) => p.brand === brand)
+  );
 
-  const emoneyMinAmount = resolvedEmoney?.variableProduct?.limits?.min_amount ?? 10000;
-  const emoneyMaxAmount = resolvedEmoney?.variableProduct?.limits?.max_amount ?? 10000000;
-  const emoneyStepAmount = resolvedEmoney?.variableProduct?.limits?.increment_amount ?? 1000;
-
-  const requiresInquiry =
-    selectedCategory === "INTERNET_BILL" ||
-    (selectedCategory === "EMONEY" &&
-      (selectedProduct
-        ? selectedProduct.flow_type === "POSTPAID"
-        : emoneyMode === "VARIABLE"));
+  const requiresInquiry = selectedCategory === "INTERNET_BILL";
 
   // PLN Subscriber specific
   const [plnSubscriber, setPlnSubscriber] = useState<{
@@ -257,9 +239,7 @@ export default function TopupMerchantPage() {
 
   useEffect(() => {
     fetchProducts();
-    setSelectedBrandFilter(
-      selectedCategory === "EMONEY" && emoneyMode === "VARIABLE" ? "DANA" : "ALL"
-    );
+    setSelectedBrandFilter("ALL");
     setSelectedProduct(null);
     setInquiryResult(null);
     setInquiryError(null);
@@ -275,10 +255,8 @@ export default function TopupMerchantPage() {
         }
       }
 
-      if (selectedCategory === "EMONEY") {
-        if (emoneyMode === "VARIABLE" && p.nominal_type !== "VARIABLE")
-          return false;
-        if (emoneyMode === "FIXED" && p.nominal_type !== "FIXED") return false;
+      if (selectedCategory === "EMONEY" && p.nominal_type !== "FIXED") {
+        return false;
       }
 
       if (searchProduct) {
@@ -295,38 +273,21 @@ export default function TopupMerchantPage() {
     selectedBrandFilter,
     searchProduct,
     selectedCategory,
-    emoneyMode,
   ]);
-
-  useEffect(() => {
-    if (
-      selectedCategory === "EMONEY" &&
-      emoneyMode === "VARIABLE" &&
-      selectedBrandFilter === "ALL"
-    ) {
-      const firstBrandProduct =
-        products.find(
-          (p) => p.category === "EMONEY" && p.nominal_type === "VARIABLE"
-        ) || products.find((p) => p.category === "EMONEY");
-      setSelectedBrandFilter(firstBrandProduct?.brand?.toUpperCase() || "DANA");
-    }
-  }, [selectedCategory, emoneyMode, selectedBrandFilter, products]);
 
   useEffect(() => {
     if (selectedCategory === "INTERNET_BILL") {
       const next =
-        products.find((p) => p.category === "INTERNET_BILL") ?? null;
-      if (selectedProduct?.id !== next?.id) {
-        setSelectedProduct(next);
-      }
-    } else if (selectedCategory === "EMONEY" && emoneyMode === "VARIABLE") {
-      const next = resolvedEmoney?.product ?? null;
+        products.find(
+          (p) =>
+            p.category === "INTERNET_BILL" &&
+            (selectedBrandFilter === "ALL" || p.brand === selectedBrandFilter)
+        ) ?? null;
       if (selectedProduct?.id !== next?.id) {
         setSelectedProduct(next);
       }
     } else if (
       selectedCategory === "EMONEY" &&
-      emoneyMode === "FIXED" &&
       selectedProduct &&
       !filteredProducts.some((p) => p.id === selectedProduct.id)
     ) {
@@ -335,10 +296,9 @@ export default function TopupMerchantPage() {
   }, [
     selectedCategory,
     products,
-    emoneyMode,
-    resolvedEmoney,
     filteredProducts,
     selectedProduct,
+    selectedBrandFilter,
   ]);
 
   const handleCheckPln = async () => {
@@ -392,8 +352,6 @@ export default function TopupMerchantPage() {
         body: JSON.stringify({
           product_id: selectedProduct.id,
           customer_target: customerTarget,
-          amount:
-            selectedProduct.category === "EMONEY" ? customAmount : undefined,
         }),
         signal: controller.signal,
       });
@@ -764,50 +722,22 @@ export default function TopupMerchantPage() {
                   {selectedCategory === "EMONEY" && (
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {EMONEY_BRANDS.filter(
-                          (b) => emoneyMode !== "VARIABLE" || b.id !== "ALL"
-                        ).map((b) => (
+                        {["ALL", ...emoneyBrands].map((b) => (
                           <button
-                            key={b.id}
+                            key={b}
                             type="button"
-                            onClick={() => {
-                              setSelectedBrandFilter(b.id);
-                              setInquiryResult(null);
-                              setInquiryError(null);
-                            }}
+                            onClick={() => setSelectedBrandFilter(b)}
                             className={cn(
                               "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
-                              selectedBrandFilter === b.id
+                              selectedBrandFilter === b
                                 ? "border-blue-600 bg-blue-600 text-white"
                                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                             )}
                           >
-                            {b.name}
+                            {b === "ALL" ? "Semua" : EMONEY_BRAND_NAMES[b] ?? b}
                           </button>
                         ))}
                       </div>
-
-                      <Tabs
-                        value={emoneyMode}
-                        onValueChange={(value) => {
-                          if (value === "FIXED") {
-                            setEmoneyMode("FIXED");
-                            setSelectedProduct(null);
-                          } else {
-                            setEmoneyMode("VARIABLE");
-                            if (selectedBrandFilter === "ALL") {
-                              setSelectedBrandFilter("DANA");
-                            }
-                          }
-                          setInquiryResult(null);
-                          setInquiryError(null);
-                        }}
-                      >
-                        <TabsList aria-label="Jenis nominal">
-                          <TabsTrigger value="VARIABLE">Nominal Bebas</TabsTrigger>
-                          <TabsTrigger value="FIXED">Nominal Tetap</TabsTrigger>
-                        </TabsList>
-                      </Tabs>
 
                       <div className="space-y-1.5">
                         <Label htmlFor="topup-target-emoney">
@@ -832,159 +762,6 @@ export default function TopupMerchantPage() {
                           />
                         </div>
                       </div>
-
-                      {emoneyMode === "VARIABLE" && (
-                        <div className="space-y-3 pt-1">
-                          <Label htmlFor="custom-amount">
-                            Nominal Top-Up (Rp{" "}
-                            {emoneyMinAmount.toLocaleString("id-ID")} - Rp{" "}
-                            {emoneyMaxAmount.toLocaleString("id-ID")})
-                          </Label>
-                          <Input
-                            id="custom-amount"
-                            type="number"
-                            value={customAmount}
-                            onChange={(e) => {
-                              setCustomAmount(Number(e.target.value));
-                              setInquiryResult(null);
-                              setInquiryError(null);
-                            }}
-                            step={emoneyStepAmount}
-                            min={emoneyMinAmount}
-                            max={emoneyMaxAmount}
-                            className="font-mono text-base tabular-nums"
-                          />
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {emoneyQuickOptions.map((opt) => (
-                              <button
-                                key={opt.amount}
-                                type="button"
-                                onClick={() => {
-                                  setCustomAmount(opt.amount);
-                                  setInquiryResult(null);
-                                  setInquiryError(null);
-                                }}
-                                className={cn(
-                                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
-                                  customAmount === opt.amount
-                                    ? "border-slate-900 bg-slate-900 text-white"
-                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                                )}
-                              >
-                                <span>
-                                  Rp {opt.amount.toLocaleString("id-ID")}
-                                </span>
-                                {opt.fixedProduct && (
-                                  <span
-                                    className={cn(
-                                      "rounded px-1 py-0.5 font-mono text-[10px]",
-                                      customAmount === opt.amount
-                                        ? "bg-white/20 text-white"
-                                        : "bg-blue-50 text-blue-700"
-                                    )}
-                                  >
-                                    {opt.fixedProduct.sku}
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-
-                          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                            {selectedProduct ? (
-                              selectedProduct.flow_type === "PREPAID" ? (
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span>
-                                    Produk aktif:{" "}
-                                    <strong className="text-slate-900">
-                                      {selectedProduct.name}
-                                    </strong>{" "}
-                                    <span className="font-mono text-slate-500">
-                                      ({selectedProduct.sku})
-                                    </span>{" "}
-                                    •{" "}
-                                    <span className="font-medium text-blue-700">
-                                      Nominal Tetap (Prabayar)
-                                    </span>
-                                  </span>
-                                  <span className="font-semibold text-emerald-700 tabular-nums">
-                                    Rp{" "}
-                                    {Number(
-                                      selectedProduct.catalog_price
-                                    ).toLocaleString("id-ID")}
-                                  </span>
-                                </div>
-                              ) : (
-                                <span>
-                                  Produk aktif:{" "}
-                                  <strong className="text-slate-900">
-                                    {selectedProduct.name}
-                                  </strong>{" "}
-                                  <span className="font-mono text-slate-500">
-                                    ({selectedProduct.sku})
-                                  </span>{" "}
-                                  •{" "}
-                                  <span className="font-medium text-amber-700">
-                                    Bebas Nominal (Inquiry)
-                                  </span>
-                                </span>
-                              )
-                            ) : (
-                              <span className="text-amber-700 font-medium">
-                                Tidak ada SKU nominal tetap maupun bebas nominal
-                                aktif untuk brand {selectedBrandFilter}. Silakan
-                                pilih brand lain atau gunakan mode Nominal
-                                Tetap.
-                              </span>
-                            )}
-                          </div>
-
-                          {requiresInquiry && (
-                            <>
-                              <Button
-                                onClick={handleCheckBillInquiry}
-                                disabled={
-                                  checkingInquiry ||
-                                  !customerTarget ||
-                                  !selectedProduct ||
-                                  !Number.isFinite(customAmount) ||
-                                  customAmount <= 0
-                                }
-                                className="w-full"
-                              >
-                                {checkingInquiry ? (
-                                  <RefreshCw
-                                    className="h-4 w-4 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <ShieldCheck
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                {checkingInquiry
-                                  ? "Memeriksa ke Digiflazz..."
-                                  : "Cek Biaya & Inquiry E-Money"}
-                              </Button>
-
-                              {inquiryError && (
-                                <div
-                                  role="alert"
-                                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-                                >
-                                  <AlertCircle
-                                    className="h-4 w-4 shrink-0 mt-0.5 text-rose-600"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{inquiryError}</span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
                     </div>
                   )}
 
@@ -1053,9 +830,42 @@ export default function TopupMerchantPage() {
 
                   {selectedCategory === "INTERNET_BILL" && (
                     <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {INTERNET_PROVIDERS.filter(({ brand }) =>
+                          internetProducts.some((p) => p.brand === brand)
+                        ).map(({ brand, name }) => (
+                          <button
+                            key={brand}
+                            type="button"
+                            onClick={() => {
+                              setSelectedBrandFilter(brand);
+                              setInquiryResult(null);
+                              setInquiryError(null);
+                            }}
+                            disabled={checkingInquiry}
+                            className={cn(
+                              "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                              selectedProduct?.brand === brand
+                                ? "border-blue-600 bg-blue-600 text-white"
+                                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                            )}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+
+                      {!loadingProducts && missingInternetProviders.length > 0 && (
+                        <p className="text-xs text-amber-700">
+                          {missingInternetProviders.map((p) => p.name).join(" dan ")}{" "}
+                          belum tersedia. Aktifkan produknya di Digiflazz, lalu
+                          klik Update dari Digiflazz di Daftar Harga.
+                        </p>
+                      )}
+
                       <div className="space-y-1.5">
                         <Label htmlFor="topup-target-inet">
-                          Nomor / ID Pelanggan IndiHome / Speedy
+                          Nomor / ID Pelanggan
                         </Label>
                         <div className="flex gap-2">
                           <div className="relative flex-1">
@@ -1172,10 +982,7 @@ export default function TopupMerchantPage() {
                 </Card>
               )}
 
-              {selectedCategory !== "INTERNET_BILL" &&
-                !(
-                  selectedCategory === "EMONEY" && emoneyMode === "VARIABLE"
-                ) && (
+              {selectedCategory !== "INTERNET_BILL" && (
                   <div className="space-y-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                       <div className="flex items-center gap-2">
@@ -1428,7 +1235,7 @@ export default function TopupMerchantPage() {
                     { value: "PAKET_DATA", label: "Paket Data" },
                     { value: "EMONEY", label: "E-Money" },
                     { value: "PLN_TOKEN", label: "Token PLN" },
-                    { value: "INTERNET_BILL", label: "IndiHome" },
+                    { value: "INTERNET_BILL", label: "Tagihan Internet" },
                   ]}
                 />
 
@@ -1629,7 +1436,7 @@ export default function TopupMerchantPage() {
                   Sinkronisasi Otomatis dari Digiflazz
                 </CardTitle>
                 <CardDescription>
-                  Ambil daftar harga terbaru dari Digiflazz dan perbarui katalog Pulsa, Paket Data, E-Money, serta Token PLN secara otomatis. Produk pascabayar (IndiHome &amp; E-Money Bebas Nominal) tetap dipertahankan.
+                  Ambil daftar harga terbaru dari Digiflazz dan perbarui katalog Pulsa, Paket Data, E-Money, Token PLN, serta Tagihan Internet (IndiHome dan XL Home) secara otomatis.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">

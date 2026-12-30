@@ -48,9 +48,11 @@ export async function POST() {
     return NextResponse.json({
       success: result.success,
       message: result.success
-        ? `Berhasil sinkronisasi ${result.count} produk Digiflazz dan ${result.topupSync?.importedCount ?? 0} produk katalog Topup (${result.topupSync?.activeCount ?? 0} aktif)`
+        ? `Berhasil sinkronisasi ${result.count} produk Digiflazz, menghapus ${result.removedCount ?? 0} produk yang sudah tidak ada di Digiflazz, dan memperbarui ${result.topupSync?.importedCount ?? 0} produk katalog Topup (${result.topupSync?.activeCount ?? 0} aktif). ${result.internetBillMessage}`
         : result.message || "Gagal sinkronisasi data",
       count: result.count,
+      removedCount: result.removedCount,
+      missingSkusInUse: result.missingSkusInUse,
       topupSync: result.topupSync,
     });
   } catch (error) {

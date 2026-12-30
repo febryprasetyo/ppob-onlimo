@@ -43,6 +43,7 @@ function PriceListContent() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missingSkus, setMissingSkus] = useState<{ sku: string; usedBy: string[] }[]>([]);
   const [search, setSearch] = useState("");
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(
@@ -81,6 +82,7 @@ function PriceListContent() {
     setError(null);
     const json = await syncPriceList();
     if (json.success) {
+      setMissingSkus(json.missingSkusInUse || []);
       await fetchPrices();
       toast({
         title: "Sinkronisasi Berhasil",
@@ -275,9 +277,29 @@ function PriceListContent() {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
           <span>{error}</span>
+        </div>
+      )}
+
+      {missingSkus.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          <p className="font-semibold">
+            Kode SKU berikut tidak ada di Digiflazz, tetapi masih dipakai. Ganti
+            dengan SKU lain agar transaksi dan pengajuan tidak bermasalah.
+          </p>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+            {missingSkus.map((item) => (
+              <li key={item.sku}>
+                <code className="font-mono text-xs">{item.sku}</code>:{" "}
+                {item.usedBy.join(", ")}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

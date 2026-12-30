@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMissingPriceError } from "@/lib/invoice-pricing";
 import db from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getClosing } from "@/lib/book-year";
@@ -193,6 +194,15 @@ export async function POST(req: Request) {
       );
     }
 
+    const missingPriceError = getMissingPriceError([
+      ...plnAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...orbitAssets.map((a) => ({ name: a.nama_stasiun, sku: a.default_sku, price: a.price })),
+      ...recurringTargets.map((t) => ({ name: t.nama_lokasi, sku: t.default_sku, price: t.price })),
+    ]);
+    if (missingPriceError) {
+      return NextResponse.json({ error: missingPriceError }, { status: 400 });
+    }
+
     // Helper to group PLN & Orbit assets by SKU
     const groupAssets = (assets: AssetInvoiceRow[]) => {
       const groups: Record<
@@ -211,9 +221,7 @@ export async function POST(req: Request) {
           };
         }
 
-        const price = Number(
-          asset.price || (sku.startsWith("pln") ? 100000 : 135000)
-        );
+        const price = Number(asset.price);
         const roundedUp = roundUpToThousand(price);
 
         groups[sku].count++;

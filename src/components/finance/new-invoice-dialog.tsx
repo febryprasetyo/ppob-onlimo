@@ -21,6 +21,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
+import { MONTH_OPTIONS } from "@/lib/format";
 
 interface OrbitAsset {
   id: number;
@@ -70,10 +72,12 @@ export function NewInvoiceDialog({
   open,
   onOpenChange,
   onSuccess,
+  years,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: (invoice: GeneratedInvoice) => void;
+  years: number[];
 }) {
   const { toast } = useToast();
   const [step, setStep] = useState(1);
@@ -98,6 +102,14 @@ export function NewInvoiceDialog({
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
   });
+
+  // Tahun depan ikut ditawarkan supaya pengajuan Januari bisa dibuat sejak Desember.
+  const yearOptions = useMemo(() => {
+    const current = new Date().getFullYear();
+    return Array.from(new Set([current + 1, current, ...years]))
+      .sort((a, b) => b - a)
+      .map((y) => ({ value: String(y), label: String(y) }));
+  }, [years]);
 
   useEffect(() => {
     if (open) {
@@ -293,7 +305,7 @@ export function NewInvoiceDialog({
           <DialogDescription>
             Langkah {step} dari 2 —{" "}
             {step === 1
-              ? "Pilih periode, stasiun ONLIMO, dan layanan berkala yang diajukan."
+              ? "Pilih periode, stasiun ONLIMO, dan Internet CCTV yang diajukan."
               : "Periksa rincian anggaran dan kode unik transaksi."}
           </DialogDescription>
         </DialogHeader>
@@ -304,39 +316,25 @@ export function NewInvoiceDialog({
               <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="inv-month">Bulan Periode</Label>
-                  <select
+                  <SelectField
                     id="inv-month"
-                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                    value={period.month}
-                    onChange={(e) =>
-                      setPeriod({
-                        ...period,
-                        month: parseInt(e.target.value, 10),
-                      })
+                    value={String(period.month)}
+                    onValueChange={(value) =>
+                      setPeriod({ ...period, month: Number(value) })
                     }
-                  >
-                    {[...Array(12)].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {new Date(2024, i).toLocaleString("id-ID", {
-                          month: "long",
-                        })}
-                      </option>
-                    ))}
-                  </select>
+                    options={MONTH_OPTIONS}
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-year">Tahun Anggaran</Label>
-                  <Input
+                  <Label htmlFor="inv-year">Tahun Buku</Label>
+                  <SelectField
                     id="inv-year"
-                    type="number"
                     className="tabular-nums"
-                    value={period.year}
-                    onChange={(e) =>
-                      setPeriod({
-                        ...period,
-                        year: parseInt(e.target.value, 10),
-                      })
+                    value={String(period.year)}
+                    onValueChange={(value) =>
+                      setPeriod({ ...period, year: Number(value) })
                     }
+                    options={yearOptions}
                   />
                 </div>
               </div>
@@ -414,7 +412,7 @@ export function NewInvoiceDialog({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">
-                        Modem Orbit
+                        Internet Orbit
                       </span>
                       <Badge variant="secondary" className="tabular-nums">
                         {selectedOrbits.length}
@@ -482,26 +480,27 @@ export function NewInvoiceDialog({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-900">
-                      Layanan Berkala (Non-Onlimo)
+                      Internet CCTV
                     </span>
                     <Badge variant="secondary" className="tabular-nums">
                       {selectedRecurrings.length}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2">
-                    <select
-                      aria-label="Filter grup layanan berkala"
-                      className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    <SelectField
+                      aria-label="Filter grup Internet CCTV"
+                      size="sm"
+                      className="w-auto"
                       value={recurringGroupFilter}
-                      onChange={(e) => setRecurringGroupFilter(e.target.value)}
-                    >
-                      <option value="ALL">Semua Grup</option>
-                      {recurringGroups.map((group) => (
-                        <option key={group.id} value={String(group.id)}>
-                          {group.name}
-                        </option>
-                      ))}
-                    </select>
+                      onValueChange={setRecurringGroupFilter}
+                      options={[
+                        { value: "ALL", label: "Semua Grup" },
+                        ...recurringGroups.map((group) => ({
+                          value: String(group.id),
+                          label: group.name,
+                        })),
+                      ]}
+                    />
                     <Button
                       type="button"
                       variant="ghost"
@@ -519,11 +518,11 @@ export function NewInvoiceDialog({
                   <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
                     {loadingAssets && recurringTargets.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-500">
-                        Memuat daftar layanan berkala...
+                        Memuat daftar Internet CCTV...
                       </div>
                     ) : filteredRecurringTargets.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-500">
-                        Belum ada target layanan berkala aktif.
+                        Belum ada target Internet CCTV aktif.
                       </div>
                     ) : (
                       filteredRecurringTargets.map((target) => {
@@ -590,7 +589,7 @@ export function NewInvoiceDialog({
                   <div className="flex items-center gap-2.5">
                     <div>
                       <p className="text-sm font-medium text-slate-900">
-                        Total Paket Data Orbit
+                        Total Internet Orbit
                       </p>
                       <p className="text-xs text-slate-500">
                         {selectedOrbits.length} Aset
@@ -608,7 +607,7 @@ export function NewInvoiceDialog({
                     <div className="flex items-center gap-2.5">
                       <div>
                         <p className="text-sm font-medium text-slate-900">
-                          Layanan Berkala (Non-Onlimo)
+                          Internet CCTV
                         </p>
                         <p className="text-xs text-slate-500">
                           {summary?.recurringBreakdown?.length || 0} Layanan
@@ -622,7 +621,7 @@ export function NewInvoiceDialog({
 
                   {summary?.recurringBreakdown &&
                     summary.recurringBreakdown.length > 0 && (
-                      <div className="ml-6.5 rounded-lg border border-slate-100 bg-slate-50/80 divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                      <div className="ml-6.5 rounded-xl border border-slate-100 bg-slate-50/80 divide-y divide-slate-100 max-h-40 overflow-y-auto">
                         {summary.recurringBreakdown.map((item) => (
                           <div
                             key={item.id}
@@ -698,7 +697,7 @@ export function NewInvoiceDialog({
                   </p>
                 </div>
                 <div className="text-right text-xs text-slate-300 font-mono">
-                  Periode {period.month}/{period.year}
+                  Periode {MONTH_OPTIONS[period.month - 1].label} {period.year}
                 </div>
               </div>
             </div>

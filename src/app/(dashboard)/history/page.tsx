@@ -74,7 +74,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Semua Riwayat"
-        description="Log semua transaksi: token PLN & Orbit stasiun, Kasir PPOB, dan paket data berkala."
+        description="Log semua transaksi: token PLN & Orbit stasiun, Kasir PPOB, dan Internet CCTV."
         actions={<BookYearUrlSelect year={year} years={years} />}
       />
 

@@ -179,6 +179,6 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error("[POST /api/trx/recurring] Error:", error);
-    return NextResponse.json({ error: "Gagal memproses transaksi layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal memproses transaksi Internet CCTV" }, { status: 500 });
   }
 }

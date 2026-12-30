@@ -43,6 +43,8 @@ import { useToast } from "@/components/ui/toast";
 import { NewInvoiceDialog } from "@/components/finance/new-invoice-dialog";
 import { BookClosingPanel } from "@/components/finance/book-closing-panel";
 import { BookYearSelect } from "@/components/book-year-select";
+import { SelectField } from "@/components/ui/select-field";
+import { formatDate, formatDateTime, MONTH_OPTIONS } from "@/lib/format";
 
 interface InvoiceSummaryRow {
   id: string;
@@ -165,7 +167,7 @@ function FinancePageContent() {
       if (json.success) {
         toast({
           title: "Status Invoice Diperbarui",
-          description: `Invoice ${confirmPayInvoice.invoice_no} ditandai LUNAS.`,
+          description: `Invoice ${confirmPayInvoice.invoice_no} ditandai Lunas.`,
           variant: "success",
         });
         setConfirmPayInvoice(null);
@@ -205,8 +207,8 @@ function FinancePageContent() {
       "Biaya HPP (Rp)",
     ];
     const rows = report.details.map((trx) => [
-      escapeCsv(new Date(trx.created_at).toLocaleString("id-ID")),
-      escapeCsv(trx.category === "RECURRING" ? "Layanan Berkala" : trx.category),
+      escapeCsv(formatDateTime(trx.created_at)),
+      escapeCsv(trx.category === "RECURRING" ? "Internet CCTV" : trx.category),
       escapeCsv(trx.group_name || "-"),
       escapeCsv(trx.asset_name),
       escapeCsv(trx.detail || "-"),
@@ -345,7 +347,7 @@ function FinancePageContent() {
                             <StatusBadge status={inv.status} />
                           </TableCell>
                           <TableCell className="text-xs text-slate-500 tabular-nums">
-                            {new Date(inv.created_at).toLocaleDateString("id-ID")}
+                            {formatDate(inv.created_at)}
                           </TableCell>
                           <TableCell className="text-right pr-6">
                             <div className="flex justify-end gap-2">
@@ -362,7 +364,6 @@ function FinancePageContent() {
                               {inv.status === "UNPAID" && (
                                 <Button
                                   size="sm"
-                                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
                                   onClick={() => setConfirmPayInvoice(inv)}
                                 >
                                   Tandai Lunas
@@ -395,52 +396,47 @@ function FinancePageContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-2xl">
                 <div className="space-y-1.5">
                   <Label htmlFor="report-month">Bulan</Label>
-                  <select
+                  <SelectField
                     id="report-month"
-                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                     value={filter.month}
-                    onChange={(e) => {
-                      setFilter({ ...filter, month: e.target.value });
+                    onValueChange={(value) => {
+                      setFilter({ ...filter, month: value });
                       realizationPagination.setPage(1);
                     }}
-                  >
-                    {[...Array(12)].map((_, i) => (
-                      <option key={i + 1} value={String(i + 1)}>
-                        {new Date(2024, i).toLocaleString("id-ID", {
-                          month: "long",
-                        })}
-                      </option>
-                    ))}
-                  </select>
+                    options={MONTH_OPTIONS}
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="report-year">Tahun</Label>
-                  <input
+                  <Label htmlFor="report-year">Tahun Buku</Label>
+                  <SelectField
                     id="report-year"
-                    type="number"
-                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className="tabular-nums"
                     value={filter.year}
-                    onChange={(e) => {
-                      setFilter({ ...filter, year: e.target.value });
+                    onValueChange={(value) => {
+                      setFilter({ ...filter, year: value });
                       realizationPagination.setPage(1);
                     }}
+                    options={(bookYears.includes(Number(filter.year))
+                      ? bookYears
+                      : [Number(filter.year), ...bookYears]
+                    ).map((y) => ({ value: String(y), label: String(y) }))}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="report-scope">Cakupan</Label>
-                  <select
+                  <SelectField
                     id="report-scope"
-                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                     value={filter.scope}
-                    onChange={(e) => {
-                      setFilter({ ...filter, scope: e.target.value });
+                    onValueChange={(value) => {
+                      setFilter({ ...filter, scope: value });
                       realizationPagination.setPage(1);
                     }}
-                  >
-                    <option value="all">Semua</option>
-                    <option value="onlimo">ONLIMO</option>
-                    <option value="recurring">Layanan Berkala</option>
-                  </select>
+                    options={[
+                      { value: "all", label: "Semua" },
+                      { value: "onlimo", label: "ONLIMO" },
+                      { value: "recurring", label: "Internet CCTV" },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -449,7 +445,7 @@ function FinancePageContent() {
                 onClick={handleExportCsv}
                 disabled={!report || !report.details?.length}
               >
-                Export Report (CSV)
+                Ekspor CSV
               </Button>
             </CardContent>
           </Card>
@@ -461,7 +457,7 @@ function FinancePageContent() {
                 value={`Rp ${Number(report.summary.pln || 0).toLocaleString(
                   "id-ID"
                 )}`}
-                subtitle="Pengeluaran transaksi token listrik"
+                subtitle="Pengeluaran transaksi Token PLN"
                 icon={Zap}
               />
               <StatCard
@@ -469,15 +465,15 @@ function FinancePageContent() {
                 value={`Rp ${Number(report.summary.orbit || 0).toLocaleString(
                   "id-ID"
                 )}`}
-                subtitle="Pengeluaran paket data internet"
+                subtitle="Pengeluaran transaksi Internet Orbit"
                 icon={Wifi}
               />
               <StatCard
-                title="Total Realisasi Layanan Berkala"
+                title="Total Realisasi Internet CCTV"
                 value={`Rp ${Number(
                   report.summary.recurring || 0
                 ).toLocaleString("id-ID")}`}
-                subtitle="Pengeluaran layanan berkala non-Onlimo"
+                subtitle="Pengeluaran kuota internet CCTV"
                 icon={Repeat}
                 tone="success"
               />
@@ -530,7 +526,7 @@ function FinancePageContent() {
                         (trx: ReportDetailRow, i: number) => (
                           <TableRow key={`${trx.created_at}-${trx.asset_name}-${i}`}>
                           <TableCell className="pl-6 text-xs text-slate-500 tabular-nums">
-                            {new Date(trx.created_at).toLocaleString("id-ID")}
+                            {formatDateTime(trx.created_at)}
                           </TableCell>
                           <TableCell>
                             <Badge
@@ -544,7 +540,7 @@ function FinancePageContent() {
                               )}
                             >
                               {trx.category === "RECURRING"
-                                ? "Layanan Berkala"
+                                ? "Internet CCTV"
                                 : trx.category}
                             </Badge>
                           </TableCell>
@@ -595,6 +591,7 @@ function FinancePageContent() {
       <NewInvoiceDialog
         open={newInvOpen}
         onOpenChange={setNewInvOpen}
+        years={bookYears}
         onSuccess={(invoice) => {
           // Tampilkan tahun buku tempat pengajuan baru ini masuk
           const invoiceYear = Number(invoice.invoice_no.slice(4, 8));
@@ -617,7 +614,7 @@ function FinancePageContent() {
           confirmPayInvoice
             ? `Tandai invoice ${confirmPayInvoice.invoice_no} senilai Rp ${Number(
                 confirmPayInvoice.total_amount
-              ).toLocaleString("id-ID")} sebagai LUNAS?`
+              ).toLocaleString("id-ID")} sebagai Lunas?`
             : undefined
         }
         confirmLabel="Ya, Tandai Lunas"

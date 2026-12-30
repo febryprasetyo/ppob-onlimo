@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { BookYearSelect } from "@/components/book-year-select";
 import type { BookYearSummary } from "@/lib/book-year";
+import { formatDateTime } from "@/lib/format";
 
 interface BookYearDetail {
   year: number;
@@ -41,11 +42,9 @@ interface BookClosingPanelProps {
 }
 
 const CATEGORY_LABELS = [
-  ["pln", "Token PLN stasiun"],
-  ["orbit", "Internet Orbit stasiun"],
-  ["recurring", "Layanan Berkala"],
-  ["emoney", "Top Up E-Money"],
-  ["topup", "Kasir PPOB"],
+  ["pln", "Token PLN ONLIMO"],
+  ["orbit", "Internet Orbit ONLIMO"],
+  ["recurring", "Internet CCTV"],
 ] as const;
 
 const rupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
@@ -133,7 +132,7 @@ export function BookClosingPanel({ year, years, isAdmin, onYearChange }: BookClo
           </CardTitle>
           <CardDescription>
             {closed
-              ? `Ditutup ${new Date(current!.closed_at!).toLocaleString("id-ID")} oleh ${current!.closed_by}. Angka di bawah adalah angka saat ditutup.`
+              ? `Ditutup ${formatDateTime(current!.closed_at!)} oleh ${current!.closed_by}. Angka di bawah adalah angka saat ditutup.`
               : "Setelah ditutup, pengajuan baru untuk tahun ini ditolak dan transaksi yang sudah selesai tidak berubah lagi."}
           </CardDescription>
         </div>

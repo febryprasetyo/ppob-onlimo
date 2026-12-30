@@ -190,7 +190,7 @@ export async function GET(req: Request) {
 
     const recurringAssetItems = recurringTargets.map((rt) => ({
       id: `recurring-target-${rt.id}`,
-      title: `${rt.nama_lokasi} [Layanan Berkala]`,
+      title: `${rt.nama_lokasi} [Internet CCTV]`,
       subtitle: `${rt.group_name} • ${rt.customer_no} • ${rt.default_sku}`,
       href: `/recurring?q=${encodeURIComponent(rt.nama_lokasi)}`,
     }));
@@ -220,7 +220,7 @@ export async function GET(req: Request) {
       ...recurringTrx.map((t) => ({
         id: t.ref_id,
         title: `${t.lokasi_snapshot} (${t.ref_id})`,
-        subtitle: `Layanan Berkala (${t.group_name_snapshot}) • Rp ${Number(
+        subtitle: `Internet CCTV (${t.group_name_snapshot}) • Rp ${Number(
           t.price || 0
         ).toLocaleString("id-ID")}`,
         status: t.status,

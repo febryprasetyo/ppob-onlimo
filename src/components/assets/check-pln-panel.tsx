@@ -171,7 +171,7 @@ export function CheckPlnPanel() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
+                className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
               >
                 <span>{error}</span>
               </div>

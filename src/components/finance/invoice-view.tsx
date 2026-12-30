@@ -1,10 +1,12 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Printer, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 
 interface InvoiceItem {
   id: number;
@@ -56,34 +58,35 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
 
   let purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik dan paket data modem monitoring periode ${periodLabel}.`;
   if (hasOnlimo && hasRecurring) {
-    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik, paket data modem monitoring ONLIMO, serta layanan berkala (Non-Onlimo) periode ${periodLabel}.`;
+    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional token listrik, paket data modem monitoring ONLIMO, serta internet CCTV periode ${periodLabel}.`;
   } else if (hasRecurring && !hasOnlimo) {
-    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional layanan berkala (Non-Onlimo) periode ${periodLabel}.`;
+    purposeText = `Dana tersebut akan digunakan untuk memenuhi kebutuhan operasional internet CCTV periode ${periodLabel}.`;
   }
 
   return (
-    <div className="theme-light bg-white">
-      <div className="flex justify-between p-6 border-b no-print bg-slate-50">
-        <Link href="/finance">
-          <Button variant="ghost" className="gap-2">
-            <ArrowLeft className="h-4 w-4" /> Kembali
+    <div className="space-y-4">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="outline">
+            <Link href="/finance">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Kembali
+            </Link>
           </Button>
-        </Link>
-        <Button
-          onClick={handlePrint}
-          variant="default"
-          className="gap-2 bg-blue-600 hover:bg-blue-700"
-        >
-          <Printer className="h-4 w-4" /> Cetak PDF
+          <StatusBadge status={invoice.status} />
+        </div>
+        <Button onClick={handlePrint}>
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Cetak PDF
         </Button>
       </div>
 
       <div
         id="print-area"
-        className="p-8 md:p-12 min-h-[800px] text-slate-800 font-serif"
+        className="theme-light rounded-3xl bg-white print:rounded-none p-5 sm:p-8 md:p-12 min-h-[800px] text-slate-800 font-serif"
       >
         {/* Kop Surat */}
-        <div className="flex justify-between items-start border-b-4 border-slate-900 pb-6 mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start border-b-4 border-slate-900 pb-6 mb-8">
           <div>
             <h1 className="text-3xl font-black tracking-tighter text-slate-900 mb-1">
               ONLIMO OPERATIONAL
@@ -92,7 +95,7 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
               Internal Management System
             </p>
           </div>
-          <div className="text-right">
+          <div className="sm:text-right">
             <h2 className="text-xl font-bold uppercase">PENGAJUAN DEPOSIT</h2>
             <p className="font-mono text-sm">{invoice.invoice_no}</p>
           </div>
@@ -113,28 +116,13 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
             <p className="font-bold text-lg">{periodLabel}</p>
             <p className="text-sm">
               Tanggal:{" "}
-              {new Date(invoice.created_at).toLocaleDateString("id-ID")}
+              {formatDate(invoice.created_at)}
             </p>
           </div>
         </div>
 
-        {/* Status Badge (for screen only) */}
-        <div className="mb-6 no-print">
-          <Badge
-            className={
-              invoice.status === "PAID"
-                ? "bg-green-100 text-green-700 hover:bg-green-100"
-                : invoice.status === "CANCELLED"
-                ? "bg-red-100 text-red-700 hover:bg-red-100"
-                : "bg-amber-100 text-amber-700 hover:bg-amber-100"
-            }
-          >
-            STATUS: {invoice.status}
-          </Badge>
-        </div>
-
         {/* Table Item */}
-        <div className="border border-slate-200 rounded-lg overflow-hidden mb-12">
+        <div className="border border-slate-200 rounded-xl overflow-x-auto mb-12">
           <table className="w-full text-left border-collapse">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -177,7 +165,7 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
                           variant="outline"
                           className="font-sans text-[10px] px-1.5 py-0 border-emerald-200 bg-emerald-50 text-emerald-700"
                         >
-                          Layanan Berkala (Non-Onlimo)
+                          Internet CCTV
                         </Badge>
                       </div>
                     ) : (
@@ -230,12 +218,12 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
         </div>
 
         {/* Signatures */}
-        <div className="grid grid-cols-3 gap-8 mt-24 text-center">
+        <div className="grid grid-cols-3 gap-4 sm:gap-8 mt-24 text-center">
           <div>
             <p className="mb-20 text-xs font-bold uppercase text-slate-400">
               Dibuat Oleh,
             </p>
-            <div className="border-b border-slate-900 w-40 mx-auto"></div>
+            <div className="border-b border-slate-900 w-full max-w-40 mx-auto"></div>
             <p className="mt-2 font-bold text-sm">Operational</p>
           </div>
           <div></div>
@@ -243,7 +231,7 @@ export function InvoiceView({ invoice }: { invoice: Invoice }) {
             <p className="mb-20 text-xs font-bold uppercase text-slate-400">
               Menyetujui,
             </p>
-            <div className="border-b border-slate-900 w-40 mx-auto"></div>
+            <div className="border-b border-slate-900 w-full max-w-40 mx-auto"></div>
             <p className="mt-2 font-bold text-sm">Koordinator</p>
           </div>
         </div>

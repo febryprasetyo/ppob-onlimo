@@ -13,7 +13,7 @@ interface Stats {
 
 const rupiah = (n: number) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
-/** Hero saldo card (spans 2 columns) + LHK card, fed by /api/dashboard/stats. */
+/** Hero saldo card (spans 2 columns) + kartu pengajuan belum lunas, fed by /api/dashboard/stats. */
 export function BalanceCards({ middle }: { middle: React.ReactNode }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,21 +53,17 @@ export function BalanceCards({ middle }: { middle: React.ReactNode }) {
       {middle}
 
       <section className="glass flex flex-col gap-2 rounded-3xl p-5">
-        <span className="text-[13px] text-[#94a3c8]">Belum Ditagihkan (LHK)</span>
+        <span className="text-[13px] text-[#94a3c8]">Pengajuan Belum Lunas</span>
         {loading ? (
           <Skeleton className="h-9 w-40" />
         ) : (
           <span className="font-display tabular text-[28px] font-semibold">{stats ? rupiah(stats.unbilled_total) : "—"}</span>
         )}
-        <svg viewBox="0 0 200 70" preserveAspectRatio="none" className="h-[70px] w-full" aria-hidden="true">
-          <path d="M0 55 C30 50 45 20 75 30 S120 60 150 35 S185 15 200 20" fill="none" stroke="#a78bfa" strokeWidth="8" opacity=".15" />
-          <path d="M0 55 C30 50 45 20 75 30 S120 60 150 35 S185 15 200 20" fill="none" stroke="#a78bfa" strokeWidth="2.5" />
-        </svg>
         <span className="text-xs text-[#94a3c8]">
-          {stats ? `Total ${stats.month_name}: ${rupiah(stats.monthly_spending)}` : "Transaksi yang belum diajukan kas"}
+          {stats ? `Transaksi ${stats.month_name}: ${rupiah(stats.monthly_spending)}` : "Total pengajuan yang belum dibayar"}
         </span>
         <Link href="/finance" className="mt-auto text-[13px] text-[#67e8f9] hover:text-[#a5f3fc]">
-          Ajukan kas →
+          Lihat pengajuan →
         </Link>
       </section>
     </div>

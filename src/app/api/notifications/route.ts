@@ -147,8 +147,8 @@ export async function GET() {
         id: `recurring-${trx.ref_id}-${trx.status}`,
         type: isFailed ? "error" : "warning",
         title: isFailed
-          ? `Layanan Berkala Gagal: ${trx.lokasi_snapshot}`
-          : `Layanan Berkala Pending: ${trx.lokasi_snapshot}`,
+          ? `Internet CCTV Gagal: ${trx.lokasi_snapshot}`
+          : `Internet CCTV Pending: ${trx.lokasi_snapshot}`,
         description: `${trx.group_name_snapshot} • ${trx.message || `Ref ${trx.ref_id}`}`,
         href: `/history?tab=recurring&year=${getBookYear(trx.created_at)}&q=${encodeURIComponent(trx.ref_id)}`,
         timestamp: new Date(trx.created_at).toISOString(),

@@ -69,9 +69,9 @@ const NAV_COMMANDS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard, keywords: "dashboard home ringkasan saldo" },
   { name: "Data Stasiun", href: "/assets", icon: Database, keywords: "data stasiun aset pln orbit lokasi manajemen" },
   { name: "Isi Bulanan Stasiun", href: "/stations/refill", icon: Zap, keywords: "isi bulanan token pln orbit stasiun topup" },
-  { name: "Jadwal Isi Ulang Paket Data", href: "/recurring", icon: CalendarClock, keywords: "jadwal isi ulang paket data berkala layanan non onlimo telkomsel 5gb mesin" },
+  { name: "Jadwal Isi Ulang Internet CCTV", href: "/recurring", icon: CalendarClock, keywords: "jadwal isi ulang internet cctv kuota paket data berkala layanan non onlimo telkomsel 5gb mesin hd psa" },
   { name: "Tambah Stasiun / Validasi ID PLN", href: "/assets?tambah=1", icon: Zap, keywords: "cek validasi meter pln inquiry tambah stasiun" },
-  { name: "Kasir PPOB · Transaksi Baru", href: "/topup", icon: Wallet, keywords: "kasir transaksi baru topup merchant pulsa paket data emoney kasir" },
+  { name: "Kasir PPOB", href: "/topup", icon: Wallet, keywords: "kasir transaksi baru topup merchant pulsa paket data emoney kasir" },
   { name: "Daftar Harga (HPP)", href: "/price-list", icon: Tag, keywords: "harga produk digiflazz sku hpp" },
   { name: "Semua Riwayat", href: "/history", icon: History, keywords: "riwayat log history transaksi token" },
   { name: "Deposit & Realisasi", href: "/finance", icon: CreditCard, keywords: "keuangan deposit invoice realisasi" },
@@ -223,7 +223,7 @@ export function CommandSearch({ role }: { role: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden md:flex h-9 w-72 lg:w-80 cursor-pointer items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
+        className="hidden md:flex h-9 w-72 lg:w-80 cursor-pointer items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
       >
         <span className="flex min-w-0 flex-1 items-center gap-2 px-3">
           <Search className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
@@ -238,7 +238,7 @@ export function CommandSearch({ role }: { role: string }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Buka pencarian global"
-        className="flex md:hidden h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
+        className="flex md:hidden h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
       </button>

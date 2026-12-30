@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import { ReceiptModal } from "@/components/receipt-modal";
 import { handlePrintWithTitle } from "../utils/print-helper";
+import { formatDate } from "@/lib/format";
 
 export interface RecurringStrukItem {
   ref_id: string;
@@ -195,7 +196,7 @@ export function RecurringStrukSection({
     handlePrintWithTitle(
       "portrait",
       "receipts",
-      "Layanan-Berkala",
+      "Internet-CCTV",
       monthFilter,
       () => setPrintViewMode("grid"),
       () => setPrintViewMode(null)
@@ -206,7 +207,7 @@ export function RecurringStrukSection({
     handlePrintWithTitle(
       "portrait",
       "table",
-      "Layanan-Berkala",
+      "Internet-CCTV",
       monthFilter,
       () => setPrintViewMode("recap"),
       () => setPrintViewMode(null)
@@ -235,7 +236,7 @@ export function RecurringStrukSection({
           <StatCard
             title="Cakupan Grup"
             value={selectedGroupLabel}
-            subtitle="Hanya transaksi berstatus SUCCESS"
+            subtitle="Hanya transaksi berstatus Berhasil"
             icon={Layers}
           />
         </div>
@@ -342,7 +343,7 @@ export function RecurringStrukSection({
                       <TableCell colSpan={7} className="p-0">
                         <EmptyState
                           icon={Receipt}
-                          title="Struk layanan berkala tidak ditemukan"
+                          title="Struk Internet CCTV tidak ditemukan"
                           description="Sesuaikan filter grup, bulan, atau kata kunci pencarian."
                         />
                       </TableCell>
@@ -352,14 +353,7 @@ export function RecurringStrukSection({
                       <TableRow key={trx.ref_id}>
                         <TableCell className="pl-6 align-top">
                           <p className="font-medium text-slate-900 tabular-nums">
-                            {new Date(trx.created_at).toLocaleDateString(
-                              "id-ID",
-                              {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              }
-                            )}
+                            {formatDate(trx.created_at)}
                           </p>
                           <p className="font-mono text-[11px] text-slate-500 mt-0.5">
                             {trx.ref_id}
@@ -433,7 +427,7 @@ export function RecurringStrukSection({
           type="RECURRING"
           status="success"
           title="Transaksi Berhasil"
-          message={selectedTrx.message || "Transaksi layanan berkala berhasil."}
+          message={selectedTrx.message || "Transaksi Internet CCTV berhasil."}
           sn={selectedTrx.sn_ref || undefined}
           ref_id={selectedTrx.ref_id}
           price={Number(selectedTrx.price || 0)}
@@ -459,7 +453,7 @@ export function RecurringStrukSection({
             >
               <div className="text-center border-b-2 border-slate-700 pb-2 mb-3">
                 <div className="text-sm font-extrabold tracking-wide">
-                  STRUK LAYANAN BERKALA (NON-ONLIMO)
+                  STRUK INTERNET CCTV
                 </div>
                 <div className="text-[11px] font-semibold mt-0.5">
                   {selectedGroupLabel} &bull; Periode: {reportMonthLabel} &bull;
@@ -482,7 +476,7 @@ export function RecurringStrukSection({
                           <div className="text-[9px]">
                             {new Date(trx.created_at)
                               .toLocaleString("id-ID", {
-                                day: "2-digit",
+                                timeZone: "Asia/Jakarta", day: "2-digit",
                                 month: "2-digit",
                                 year: "numeric",
                                 hour: "2-digit",
@@ -491,7 +485,7 @@ export function RecurringStrukSection({
                               .replace(/\./g, ":")}
                           </div>
                           <div className="text-[9px] font-semibold mt-1">
-                            LAYANAN BERKALA
+                            INTERNET CCTV
                           </div>
                         </div>
 
@@ -569,7 +563,7 @@ export function RecurringStrukSection({
         <div className="hidden print:block text-black bg-white">
           <div className="text-center mb-3">
             <h2 className="text-sm font-extrabold tracking-wide m-0">
-              REKAP RINGKAS TRANSAKSI LAYANAN BERKALA
+              REKAP RINGKAS TRANSAKSI INTERNET CCTV
             </h2>
             <p className="text-[11px] font-semibold text-slate-700 mt-1 mb-0">
               {selectedGroupLabel} &bull; Periode: {reportMonthLabel}
@@ -612,11 +606,7 @@ export function RecurringStrukSection({
                     {idx + 1}
                   </td>
                   <td className="border border-slate-400 px-2 py-1 whitespace-nowrap">
-                    {new Date(trx.created_at).toLocaleDateString("id-ID", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {formatDate(trx.created_at)}
                   </td>
                   <td className="border border-slate-400 px-2 py-1">
                     {trx.group_name_snapshot}

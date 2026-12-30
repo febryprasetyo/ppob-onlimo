@@ -11,6 +11,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format";
 
 interface NotificationItem {
   id: string;
@@ -111,7 +112,7 @@ export function NotificationBell() {
         onClick={toggleOpen}
         aria-label={`Notifikasi sistem${unreadCount > 0 ? ` (${unreadCount} belum dibaca)` : ""}`}
         aria-expanded={open}
-        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
+        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
@@ -221,12 +222,7 @@ export function NotificationBell() {
                         {item.description}
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        {new Date(item.timestamp).toLocaleString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(item.timestamp)}
                       </p>
                     </div>
                   </Link>

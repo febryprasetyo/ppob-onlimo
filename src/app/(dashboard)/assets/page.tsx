@@ -37,6 +37,7 @@ import { TablePagination, usePagination } from "@/components/ui/table-pagination
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
 
 const INITIAL_FORM = {
   nama_stasiun: "",
@@ -366,7 +367,7 @@ function AssetsPageContent() {
                     </Button>
                   </div>
                   {verifiedPln && (
-                    <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                    <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
                       <div className="min-w-0">
                         <p className="truncate font-semibold">
                           {formData.verified_name}
@@ -384,18 +385,18 @@ function AssetsPageContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="pln_sku">SKU PLN (Default)</Label>
-                    <select
+                    <SelectField
                       id="pln_sku"
-                      className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                       value={formData.pln_sku}
-                      onChange={(e) =>
-                        setFormData({ ...formData, pln_sku: e.target.value })
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, pln_sku: value })
                       }
-                    >
-                      <option value="pln50">PLN 50.000</option>
-                      <option value="pln100">PLN 100.000</option>
-                      <option value="pln200">PLN 200.000</option>
-                    </select>
+                      options={[
+                        { value: "pln50", label: "PLN 50.000" },
+                        { value: "pln100", label: "PLN 100.000" },
+                        { value: "pln200", label: "PLN 200.000" },
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
@@ -614,7 +615,7 @@ function AssetsPageContent() {
                                 {asset.phone_number}
                               </code>
                             </div>
-                            <p className="text-xs text-slate-500">Modem Orbit</p>
+                            <p className="text-xs text-slate-500">Internet Orbit</p>
                           </div>
                         ) : (
                           <span className="text-xs text-slate-400">—</span>

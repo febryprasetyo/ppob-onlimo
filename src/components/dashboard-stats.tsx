@@ -61,7 +61,7 @@ export function DashboardStats() {
       <StatCard
         title={`Total Transaksi ${stats.month_name}`}
         value={`Rp ${Number(stats.monthly_spending || 0).toLocaleString("id-ID")}`}
-        subtitle={`Onlimo Rp ${Number(stats.monthly_spending_onlimo || 0).toLocaleString("id-ID")} • Berkala Rp ${Number(stats.monthly_spending_recurring || 0).toLocaleString("id-ID")}`}
+        subtitle={`Onlimo Rp ${Number(stats.monthly_spending_onlimo || 0).toLocaleString("id-ID")} • Internet CCTV Rp ${Number(stats.monthly_spending_recurring || 0).toLocaleString("id-ID")}`}
         icon={BarChart3}
       />
     </div>

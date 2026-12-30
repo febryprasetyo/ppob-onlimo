@@ -84,7 +84,7 @@ export function ReceiptGrid({
                       <div style={{ fontSize: "10px", marginTop: "2px" }}>
                         {new Date(trx.created_at)
                           .toLocaleString("id-ID", {
-                            day: "2-digit",
+                            timeZone: "Asia/Jakarta", day: "2-digit",
                             month: "2-digit",
                             year: "numeric",
                             hour: "2-digit",

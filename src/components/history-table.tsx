@@ -34,6 +34,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/format";
 
 interface TrxData {
   ref_id: string;
@@ -317,12 +318,7 @@ export function HistoryTable({
                       {trx.ref_id}
                     </p>
                     <p className="text-xs text-slate-500 tabular-nums">
-                      {new Date(trx.created_at).toLocaleString("id-ID", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatDateTime(trx.created_at)}
                     </p>
                   </TableCell>
                   <TableCell>

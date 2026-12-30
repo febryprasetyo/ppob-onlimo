@@ -18,8 +18,7 @@ export interface BookYearSummary {
   pln: BookYearCategoryTotal;
   orbit: BookYearCategoryTotal;
   recurring: BookYearCategoryTotal;
-  emoney: BookYearCategoryTotal;
-  topup: BookYearCategoryTotal;
+  /** Hanya PLN, Orbit, dan Internet CCTV; e-money dan Kasir PPOB di luar tutup buku. */
   total_realisasi: number;
   pending_count: number;
   invoices: {
@@ -97,14 +96,14 @@ export async function computeBookYearSummary(
 ): Promise<BookYearSummary> {
   const { start, end } = bookYearRange(year);
 
-  const sumTable = async (table: string, priceColumn: string): Promise<BookYearCategoryTotal> => {
+  const sumTable = async (table: string): Promise<BookYearCategoryTotal> => {
     const row = await conn(table)
       .where("created_at", ">=", start)
       .where("created_at", "<", end)
       .select(
         conn.raw("COUNT(*) FILTER (WHERE status = 'SUCCESS') AS count"),
-        conn.raw("COALESCE(SUM(??) FILTER (WHERE status = 'SUCCESS'), 0) AS total", [priceColumn]),
-        conn.raw("COUNT(*) FILTER (WHERE status NOT IN ('SUCCESS', 'FAILED')) AS pending")
+        conn.raw("COALESCE(SUM(price) FILTER (WHERE status = 'SUCCESS'), 0) AS total"),
+        conn.raw("COUNT(*) FILTER (WHERE status = 'PENDING') AS pending")
       )
       .first();
     return {
@@ -114,11 +113,9 @@ export async function computeBookYearSummary(
     };
   };
 
-  const pln = await sumTable("trx_pln", "price");
-  const orbit = await sumTable("trx_orbit", "price");
-  const recurring = await sumTable("trx_recurring", "price");
-  const emoney = await sumTable("trx_emoney", "price");
-  const topup = await sumTable("topup_transactions", "deposit_price_snapshot");
+  const pln = await sumTable("trx_pln");
+  const orbit = await sumTable("trx_orbit");
+  const recurring = await sumTable("trx_recurring");
 
   const inv = await conn("invoices")
     .where("period", ">=", `${year}-01-01`)
@@ -131,13 +128,11 @@ export async function computeBookYearSummary(
     )
     .first();
 
-  const categories = [pln, orbit, recurring, emoney, topup];
+  const categories = [pln, orbit, recurring];
   return {
     pln,
     orbit,
     recurring,
-    emoney,
-    topup,
     total_realisasi: categories.reduce((acc, c) => acc + c.total, 0),
     pending_count: categories.reduce((acc, c) => acc + c.pending, 0),
     invoices: {

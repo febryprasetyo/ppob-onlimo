@@ -38,6 +38,7 @@ import { TablePagination, usePagination } from "@/components/ui/table-pagination
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MonthlyRecapItem } from "./MonthlyRecapPrint";
+import { formatDate } from "@/lib/format";
 
 interface TrxData {
   ref_id: string;
@@ -140,11 +141,7 @@ function ExpandedMonthStationsTable({
                   {st.id_customer}
                 </TableCell>
                 <TableCell className="text-slate-600 tabular-nums">
-                  {new Date(st.created_at).toLocaleDateString("id-ID", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
+                  {formatDate(st.created_at)}
                 </TableCell>
                 <TableCell className="text-right font-semibold text-emerald-700 tabular-nums">
                   Rp {formatRupiah(st.receiptPrice)}
@@ -472,8 +469,8 @@ export function MonthlyRecapView({
       categoryFilter === "all"
         ? "Semua (PLN & Orbit)"
         : categoryFilter === "pln"
-          ? "Listrik Prabayar (PLN)"
-          : "Paket Data Orbit";
+          ? "Token PLN"
+          : "Internet Orbit";
     const basisName =
       priceBasis === "receipt" ? "Total Bayar Struk (Resmi)" : "Harga Modal / HPP";
 
@@ -595,7 +592,7 @@ export function MonthlyRecapView({
     <Cell ss:StyleID="DocSubtitle"><Data ss:Type="String">${escapeXml(periodSubtitle)}</Data></Cell>
    </Row>
    <Row ss:Height="18">
-    <Cell ss:StyleID="DocMeta"><Data ss:Type="String">Kategori: ${escapeXml(categoryName)} | Basis: ${escapeXml(basisName)} | Diekspor: ${new Date().toLocaleDateString("id-ID")}</Data></Cell>
+    <Cell ss:StyleID="DocMeta"><Data ss:Type="String">Kategori: ${escapeXml(categoryName)} | Basis: ${escapeXml(basisName)} | Diekspor: ${formatDate(new Date())}</Data></Cell>
    </Row>
    <Row ss:Height="12"/>
    <Row ss:Height="22">
@@ -666,7 +663,7 @@ export function MonthlyRecapView({
     recapData.forEach((m) => {
       m.stations.forEach((s) => {
         const priceVal = priceBasis === "receipt" ? s.receiptPrice : s.price;
-        const d = new Date(s.created_at).toLocaleDateString("id-ID");
+        const d = formatDate(s.created_at);
         xml += `
    <Row ss:Height="19">
     <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rowNum++}</Data></Cell>
@@ -725,7 +722,7 @@ export function MonthlyRecapView({
     recapData.forEach((m) => {
       m.stations.forEach((s, sIdx) => {
         const priceVal = priceBasis === "receipt" ? s.receiptPrice : s.price;
-        const d = new Date(s.created_at).toLocaleDateString("id-ID");
+        const d = formatDate(s.created_at);
         csvContent += `"${m.monthLabel}",${sIdx + 1},"${s.nama_stasiun}",${s.category.toUpperCase()},"${s.id_customer}",${priceVal},"${d}","${s.provinsi || ""}","${s.kabupaten || ""}","${s.keterangan || ""}"\n`;
       });
     });
@@ -753,8 +750,8 @@ export function MonthlyRecapView({
         categoryFilter === "all"
           ? "Semua (PLN & Orbit)"
           : categoryFilter === "pln"
-            ? "Listrik Prabayar (PLN)"
-            : "Paket Data Orbit",
+            ? "Token PLN"
+            : "Internet Orbit",
       priceBasisLabel:
         priceBasis === "receipt" ? "Total Bayar Struk (Resmi)" : "Harga Modal / HPP",
       grandTotalStations: grandTotals.sumStations,
@@ -873,8 +870,8 @@ export function MonthlyRecapView({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Semua (PLN &amp; Orbit)</SelectItem>
-                  <SelectItem value="pln">Listrik Prabayar (PLN)</SelectItem>
-                  <SelectItem value="orbit">Paket Data Orbit</SelectItem>
+                  <SelectItem value="pln">Token PLN</SelectItem>
+                  <SelectItem value="orbit">Internet Orbit</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -969,7 +966,7 @@ export function MonthlyRecapView({
               </div>
 
               {excludedMonths.length > 0 && (
-                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                   <AlertTriangle
                     className="h-4 w-4 text-amber-600 shrink-0"
                     aria-hidden="true"
@@ -1002,10 +999,10 @@ export function MonthlyRecapView({
 
             <div className="flex flex-wrap items-center gap-2 justify-end">
               <Button variant="outline" onClick={handleExportExcel}>
-                Export Excel (.xls)
+                Ekspor Excel (.xls)
               </Button>
               <Button variant="outline" onClick={handleExportCsv}>
-                CSV
+                Ekspor CSV
               </Button>
               <Button onClick={handleTriggerPrint}>
                 Cetak Rekapan

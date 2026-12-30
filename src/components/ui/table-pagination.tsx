@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
 
 /**
  * React 19 ESLint-clean client pagination hook.
@@ -128,18 +129,17 @@ export function TablePagination({
         </span>
 
         {onPageSizeChange && (
-          <select
+          <SelectField
             aria-label="Jumlah baris per halaman"
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 cursor-pointer focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-          >
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt} / hal
-              </option>
-            ))}
-          </select>
+            size="sm"
+            className="w-auto"
+            value={String(pageSize)}
+            onValueChange={(value) => onPageSizeChange(Number(value))}
+            options={pageSizeOptions.map((opt) => ({
+              value: String(opt),
+              label: `${opt} / hal`,
+            }))}
+          />
         )}
       </div>
 

@@ -43,12 +43,12 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Paket Data Berkala",
+    label: "Internet CCTV",
     items: [{ name: "Jadwal Isi Ulang", href: "/recurring", icon: CalendarClock }],
   },
   {
-    label: "Kasir PPOB",
-    items: [{ name: "Transaksi Baru", href: "/topup", icon: Wallet }],
+    label: "Transaksi Umum",
+    items: [{ name: "Kasir PPOB", href: "/topup", icon: Wallet }],
   },
   {
     label: "Keuangan",
@@ -71,7 +71,7 @@ export const ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/stations/refill", title: "Isi Bulanan Stasiun" },
   { prefix: "/assets", title: "Data Stasiun" },
   { prefix: "/struk", title: "Cetak Struk" },
-  { prefix: "/recurring", title: "Jadwal Isi Ulang Paket Data" },
+  { prefix: "/recurring", title: "Jadwal Isi Ulang Internet CCTV" },
   { prefix: "/topup", title: "Kasir PPOB" },
   { prefix: "/finance/invoice", title: "Detail Invoice" },
   { prefix: "/finance", title: "Deposit & Realisasi" },

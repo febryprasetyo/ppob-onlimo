@@ -27,6 +27,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination, usePagination } from "@/components/ui/table-pagination";
 import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/format";
 
 export interface RecurringTrxData {
   ref_id: string;
@@ -280,7 +281,7 @@ export function RecurringHistoryTable({
                 <TableCell colSpan={7} className="p-0">
                   <EmptyState
                     icon={Search}
-                    title="Data transaksi berkala tidak ditemukan"
+                    title="Data transaksi Internet CCTV tidak ditemukan"
                     description="Sesuaikan kata kunci, grup, atau filter status di atas."
                   />
                 </TableCell>
@@ -297,13 +298,7 @@ export function RecurringHistoryTable({
                         {trx.ref_id}
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums mt-0.5">
-                        {new Date(trx.created_at).toLocaleString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(trx.created_at)}
                       </p>
                     </TableCell>
                     <TableCell className="align-top">
@@ -428,7 +423,7 @@ export function RecurringHistoryTable({
           message={
             selectedTrx.message ||
             (selectedTrx.status === "SUCCESS"
-              ? "Transaksi layanan berkala berhasil."
+              ? "Transaksi Internet CCTV berhasil."
               : selectedTrx.status === "FAILED"
                 ? "Transaksi gagal."
                 : "Sedang diproses.")

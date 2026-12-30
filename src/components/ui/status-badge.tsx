@@ -55,7 +55,7 @@ const STATUS_CONFIG: Record<
   UNPAID: {
     classes: "bg-amber-50 text-amber-800 border-amber-200",
     dot: "bg-amber-500",
-    defaultLabel: "Belum Bayar",
+    defaultLabel: "Belum Lunas",
   },
   FAILED: {
     classes: "bg-rose-50 text-rose-700 border-rose-200",
@@ -108,7 +108,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
         config.classes,
         className
       )}

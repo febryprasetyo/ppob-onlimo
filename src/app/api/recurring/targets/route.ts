@@ -122,7 +122,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error("[GET /api/recurring/targets] Error:", error);
-    return NextResponse.json({ error: "Gagal memuat daftar target layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal memuat daftar target Internet CCTV" }, { status: 500 });
   }
 }
 
@@ -243,6 +243,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/recurring/targets] Error:", error);
-    return NextResponse.json({ error: "Gagal menambahkan target layanan berkala" }, { status: 500 });
+    return NextResponse.json({ error: "Gagal menambahkan target Internet CCTV" }, { status: 500 });
   }
 }

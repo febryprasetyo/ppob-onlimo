@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
 
 export interface RecurringGroup {
   id: number;
@@ -281,7 +282,7 @@ export function GroupManagerDialog({
                   Kelola Grup / Proyek
                 </DialogTitle>
                 <DialogDescription className="mt-0.5">
-                  Atur pengelompokan target layanan berkala, SKU default, dan jadwal siklus.
+                  Atur pengelompokan target Internet CCTV, SKU default, dan jadwal siklus.
                 </DialogDescription>
               </div>
               {!showForm && (
@@ -342,30 +343,26 @@ export function GroupManagerDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1.5">
                     <Label htmlFor="group_default_sku">SKU Default Grup</Label>
-                    <select
+                    <SelectField
                       id="group_default_sku"
                       value={form.default_sku}
-                      onChange={(e) =>
-                        setForm({ ...form, default_sku: e.target.value })
+                      onValueChange={(value) =>
+                        setForm({ ...form, default_sku: value })
                       }
-                      className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                    >
-                      {!sortedProducts.some(
-                        (p) => p.buyer_sku_code === form.default_sku
-                      ) &&
-                        form.default_sku && (
-                          <option value={form.default_sku}>
-                            {form.default_sku}
-                          </option>
-                        )}
-                      {sortedProducts.map((p) => (
-                        <option key={p.buyer_sku_code} value={p.buyer_sku_code}>
-                          {RECOMMENDED_SKUS.has(p.buyer_sku_code) ? "★ " : ""}
-                          {p.buyer_sku_code} — {p.product_name} (Rp{" "}
-                          {Number(p.price || 0).toLocaleString("id-ID")})
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Pilih SKU..."
+                      options={[
+                        ...(form.default_sku &&
+                        !sortedProducts.some(
+                          (p) => p.buyer_sku_code === form.default_sku
+                        )
+                          ? [{ value: form.default_sku, label: form.default_sku }]
+                          : []),
+                        ...sortedProducts.map((p) => ({
+                          value: p.buyer_sku_code,
+                          label: `${RECOMMENDED_SKUS.has(p.buyer_sku_code) ? "★ " : ""}${p.buyer_sku_code} — ${p.product_name} (Rp ${Number(p.price || 0).toLocaleString("id-ID")})`,
+                        })),
+                      ]}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="group_billing_day">
@@ -432,7 +429,7 @@ export function GroupManagerDialog({
             <div className="space-y-2.5">
               {groups.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-                  Belum ada grup layanan berkala. Klik &ldquo;Grup Baru&rdquo; untuk membuat.
+                  Belum ada grup Internet CCTV. Klik &ldquo;Grup Baru&rdquo; untuk membuat.
                 </div>
               ) : (
                 groups.map((g) => {

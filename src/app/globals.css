@@ -27,9 +27,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Skala sudut: sm-lg elemen kecil, xl kolom dan tombol, 2xl panel, 3xl kartu dan dialog. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
 }
 
 @layer base {
@@ -51,13 +55,12 @@
     --accent-foreground: #a5f3fc;
     --destructive: #f87171;
     --destructive-foreground: #070b1a;
-    --success: #67e8f9;
-    --warning: #c4b5fd;
+    --success: #6ee7b7;
+    --warning: #fcd34d;
     --border: #24305a;
     --border-strong: #2a3870;
     --input: #24305a;
     --ring: #22d3ee;
-    --radius: 1.5rem;
     color-scheme: dark;
   }
 }
@@ -276,6 +279,11 @@
   --color-emerald-50: #ecfdf5; --color-emerald-100: #d1fae5; --color-emerald-600: #059669; --color-emerald-700: #047857;
   --color-red-50: #fef2f2; --color-red-100: #fee2e2; --color-red-600: #dc2626; --color-red-700: #b91c1c;
   --color-amber-50: #fffbeb; --color-amber-100: #fef3c7; --color-amber-600: #d97706; --color-amber-700: #b45309;
+  --color-emerald-200: #a7f3d0; --color-emerald-800: #065f46;
+  --color-red-200: #fecaca; --color-red-800: #991b1b;
+  --color-amber-200: #fde68a; --color-amber-800: #92400e;
+  --color-rose-50: #fff1f2; --color-rose-100: #ffe4e6; --color-rose-200: #fecdd3;
+  --color-rose-600: #e11d48; --color-rose-700: #be123c;
   color: #0f172a;
 }
 @media print {
@@ -332,6 +340,7 @@
 @media print {
   :root {
     --background: #ffffff !important;
+    color-scheme: light !important;
   }
 
   html,
